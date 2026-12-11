@@ -422,6 +422,8 @@
     document.body.dataset.view = r.indexOf('y-') === 0 ? 'article' : act;
     var mb = $('#moreBtn'); if (mb) mb.classList.toggle('on', MOREIDS.indexOf(act) > -1);
     if (mod && mod.mount) { try { mod.mount(r, $('#app .view')); } catch (x) { console.error(x); } }
+    /* yazı sayfalarına eklenen etkileşimli bölümler (ör. js/chess.js: satranç oyunu) */
+    if (!mod && r.indexOf('y-') === 0) (VY.ARTICLE_HOOKS || []).forEach(function (f) { try { f(r.slice(2), $('#app .view')); } catch (x) { console.error(x); } });
     if ($('#dailyQuiz')) mountQuiz($('#dailyQuiz'), COURSES.slice(0, 5).map(function (x) { return x.Q[0]; }), 'gunun-testi');
     if ($('#courseQuiz')) mountQuiz($('#courseQuiz'), k.Q, 'kurs-' + k.id, function (sc) { if (sc >= 2) markDone(k, k.L.length - 1, true); });
     if (r === 'kisisel') renderMe();
@@ -462,11 +464,15 @@
   var norm = function (s) { return s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i'); };
   var INDEX = A.map(function (a) { return { href: '#y-' + a.id, img: imgA(a), h: a.h, sub: cat(a.c).name + ' · ' + a.t + ' · ' + a.m + ' dk', txt: norm(a.h + ' ' + a.s + ' ' + a.t + ' ' + cat(a.c).name + ' ' + a.b[0]) }; })
     .concat(COURSES.map(function (k) { return { href: '#kurs-' + k.id, img: imgK(k), h: k.h, sub: 'Academy kursu · ' + k.lvl + ' · ' + k.L.length + ' ders', txt: norm(k.h + ' ' + k.d + ' ' + k.area + ' kurs ders ' + k.L.map(function (l) { return l[0]; }).join(' ')) }; }));
-  INDEX = INDEX.concat(VY.SEARCH.map(function (x) { return { href: x.href, img: x.img, h: x.h, sub: x.sub, txt: norm(x.txt) }; }));
+  /* VY.SEARCH sonradan da büyüyebilir (yönetim panelinden gelen içerikler): her aramada yeni kayıtları dizine ekle */
+  var srcN = 0;
+  function syncIndex() { for (; srcN < VY.SEARCH.length; srcN++) { var x = VY.SEARCH[srcN]; INDEX.push({ href: x.href, img: x.img, h: x.h, sub: x.sub, txt: norm(x.txt) }); } }
+  syncIndex();
   $('#shint').innerHTML = ['Trafo', 'Python', 'Faraday', 'Last Signal', 'Rosetta', 'Uzay', 'Koruma'].map(function (t) { return '<button class="chip" data-hint="' + t + '">' + t + '</button>'; }).join('');
   function openSearch() { closeDrawer(); $('#search').classList.add('on'); $('#q').value = ''; doSearch(); setTimeout(function () { $('#q').focus(); }, 30); }
   function closeSearch() { $('#search').classList.remove('on'); }
   function doSearch() {
+    syncIndex();
     var raw = $('#q').value.trim(), q = norm(raw);
     var res = INDEX.filter(function (x) { return !q || q.split(/\s+/).every(function (w) { return x.txt.indexOf(w) > -1; }); });
     $('#sres').innerHTML = res.length ? (raw ? '<p style="color:var(--mut);font-size:14px;margin:0 0 6px">' + res.length + ' sonuç</p>' : '') + res.map(function (x) { return '<a href="' + x.href + '"><img src="' + x.img + '" alt="" loading="lazy"><div><b>' + x.h + '</b><span>' + x.sub + '</span></div></a>'; }).join('')

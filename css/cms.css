@@ -1,0 +1,19 @@
+/* VYCTORY CMS — yönetim panelinden gelen arşiv kayıtları için ek stiller.
+   Mevcut style.css'e dokunmaz; yalnızca yeni öğeleri biçimlendirir. */
+.arc-sub{margin-top:10px}
+.arc-sub .chip{min-height:38px;font-size:13px}
+.arc-card.cms .im img{object-position:center 25%}
+.cms-sub{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);font:600 12.5px Inter;color:var(--ink)}
+.cms-cover img{object-fit:contain;background:#060708;max-height:78vh}
+.cms-prev-bar{display:flex;align-items:center;gap:10px;margin:18px 0 0;padding:12px 16px;border-radius:12px;border:1px solid var(--red);background:rgba(255,59,71,.08);color:#ffd5d8;font:700 14px Inter}
+.cms-prev-bar svg{width:18px;height:18px;flex:none}
+.cms-pre{white-space:pre-line}
+.cms-tags{display:flex;flex-wrap:wrap;gap:6px}
+.cms-tags span{padding:3px 10px;border-radius:999px;background:var(--s3);font-size:13px}
+.cms-media{display:grid;gap:16px}
+.cms-fig{margin:0;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#060708}
+.cms-fig img,.cms-fig video{display:block;width:100%;max-height:80vh;object-fit:contain}
+.cms-pdf{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#fff}
+.cms-pdf iframe{display:block;width:100%;height:min(80vh,900px);border:0}
+.cms-dl small{color:var(--mut);font-weight:500}
+@media (max-width:640px){.cms-pdf iframe{height:60vh}}

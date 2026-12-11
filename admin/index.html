@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VYCTORY · Yönetim Paneli</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0b0c">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; frame-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 48 40"><path fill="#f1f1ee" d="M1 4h12.5l10.2 23.6L33.2 4H37L23.4 37.5z"/><path fill="#c6f432" d="M36.5 0 30 15.5l5-1.6-6.4 15.2L46 9.6l-6.3 1.9L45.5 0z"/></symbol>
+</svg>
+
+<!-- Giriş ekranı -->
+<main id="login" class="login" hidden>
+  <form id="loginForm" class="lcard" autocomplete="on">
+    <div class="lbrand"><svg aria-hidden="true"><use href="#logo"/></svg><b>VYCTORY</b><span>YÖNETİM PANELİ</span></div>
+    <label class="f"><span>E-posta</span><input id="lEmail" type="email" autocomplete="username" required></label>
+    <label class="f"><span>Şifre</span><input id="lPass" type="password" autocomplete="current-password" required minlength="8"></label>
+    <button class="btn lime big" id="lBtn" type="submit">Giriş yap</button>
+    <p class="lmsg" id="lMsg" role="alert"></p>
+    <p class="lnote">Bu sayfa yalnızca yetkili yönetici içindir. Oturum, tarayıcı sekmesini kapattığında ya da 30 dakika işlem yapmadığında kapanır.</p>
+    <a class="back" href="../">← Siteye dön</a>
+  </form>
+</main>
+
+<!-- Kurulum yapılmamış -->
+<main id="setup" class="login" hidden>
+  <div class="lcard">
+    <div class="lbrand"><svg aria-hidden="true"><use href="#logo"/></svg><b>VYCTORY</b><span>YÖNETİM PANELİ</span></div>
+    <h2>Kurulum tamamlanmamış</h2>
+    <p id="setupMsg">Supabase bağlantı bilgileri girilmemiş. <code>js/cms-config.js</code> dosyasını KURULUM-KILAVUZU'ndaki gibi doldurun.</p>
+    <a class="back" href="../">← Siteye dön</a>
+  </div>
+</main>
+
+<!-- Panel -->
+<div id="app" hidden>
+  <header class="top">
+    <a class="brand" href="../" title="Siteyi aç"><svg aria-hidden="true"><use href="#logo"/></svg><b>VYCTORY</b><span>ADMIN</span></a>
+    <nav class="tabs" id="tabs" aria-label="Panel bölümleri">
+      <button data-tab="dash" class="on">Panel</button>
+      <button data-tab="edit">+ Yeni içerik</button>
+      <button data-tab="list">İçerikler</button>
+      <button data-tab="cats">Kategoriler</button>
+      <button data-tab="sys">Yedek &amp; Kullanım</button>
+    </nav>
+    <div class="who"><span id="whoMail"></span><button class="btn s" id="logout">Çıkış</button></div>
+  </header>
+  <main class="wrap" id="view"></main>
+</div>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../js/cms-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+<script src="zip.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
