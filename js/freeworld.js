@@ -8,7 +8,7 @@
   var FW = VY.FW = VY.FW || { maps: {}, mounts: {} };
   var h, T = null, st = null;
 
-  VY.SEARCH.push({ href: '#freeworld', img: VY.art('forest', 'freeworld-hero', '#c6f432'), h: 'Free World: Forest World', sub: '3D serbest dünya · at binme', txt: 'free world forest world orman 3d oyun at binme göl gün batımı keşif serbest dünya' });
+  VY.SEARCH.push({ href: '#freeworld', img: VY.art('forest', 'freeworld-hero', '#d9a441'), h: 'Free World: Forest World', sub: '3D serbest dünya · at binme', txt: 'free world forest world orman 3d oyun at binme göl gün batımı keşif serbest dünya' });
 
   /* ---------- Gürültü (değer gürültüsü) ---------- */
   function hash(i, j) { var n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967295; }
@@ -124,7 +124,7 @@
   FW.mounts.horse = {
     name: 'At', speeds: [3.2, 7, 13], gaits: ['Adım', 'Tırıs', 'Dörtnala'],
     build: function (T) {
-      var g = new T.Group(), brown = new T.MeshLambertMaterial({ color: '#7a4a2a' }), dark = new T.MeshLambertMaterial({ color: '#2a1a10' }), red = new T.MeshLambertMaterial({ color: '#ff3b47' }), hoofM = new T.MeshLambertMaterial({ color: '#1a1410' });
+      var g = new T.Group(), brown = new T.MeshLambertMaterial({ color: '#7a4a2a' }), dark = new T.MeshLambertMaterial({ color: '#2a1a10' }), red = new T.MeshLambertMaterial({ color: '#c0394f' }), hoofM = new T.MeshLambertMaterial({ color: '#1a1410' });
       var body = new T.Mesh(new T.CapsuleGeometry(.48, 1.25, 4, 10), brown); body.rotation.x = Math.PI / 2; body.position.y = 1.55; g.add(body);
       var neck = new T.Mesh(new T.CylinderGeometry(.22, .34, 1.1, 8), brown); neck.position.set(0, 2.15, .95); neck.rotation.x = .6; g.add(neck);
       var head = new T.Mesh(new T.BoxGeometry(.32, .34, .72), brown); head.position.set(0, 2.62, 1.38); head.rotation.x = .35; g.add(head);
@@ -148,7 +148,7 @@
 
   /* ---------- Oyuncu ---------- */
   function buildPlayer(T) {
-    var g = new T.Group(), jacket = new T.MeshLambertMaterial({ color: '#23262b' }), lime = new T.MeshLambertMaterial({ color: '#c6f432' }), skin = new T.MeshLambertMaterial({ color: '#d8a47f' }), pants = new T.MeshLambertMaterial({ color: '#2e3440' }), hair = new T.MeshLambertMaterial({ color: '#2a1d14' });
+    var g = new T.Group(), jacket = new T.MeshLambertMaterial({ color: '#23262b' }), lime = new T.MeshLambertMaterial({ color: '#d9a441' }), skin = new T.MeshLambertMaterial({ color: '#d8a47f' }), pants = new T.MeshLambertMaterial({ color: '#2e3440' }), hair = new T.MeshLambertMaterial({ color: '#2a1d14' });
     var torso = new T.Mesh(new T.CapsuleGeometry(.27, .5, 4, 10), jacket); torso.position.y = 1.18; g.add(torso);
     var stripe = new T.Mesh(new T.BoxGeometry(.56, .07, .5), lime); stripe.position.y = 1.2; g.add(stripe);
     var head = new T.Mesh(new T.SphereGeometry(.2, 14, 10), skin); head.position.y = 1.78; g.add(head);

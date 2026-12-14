@@ -6,24 +6,24 @@
   var SC = VY.SCIENTISTS || [], CATS = VY.INV_CATS || [], EXPS = VY.EXPERIMENTS || [];
   var h, curSci = null, wantLab = false, catSel = 'hepsi', running = [], raf = 0;
   function sci(id) { return SC.find(function (s) { return s.id === id; }); }
-  function img(s) { return VY.art(s.art, 'mucit-' + s.id, '#c6f432'); }
+  function img(s) { return VY.art(s.art, 'mucit-' + s.id, '#d9a441'); }
 
   /* arama dizini */
   SC.forEach(function (s) {
     VY.SEARCH.push({ href: '#mucit-' + s.id, img: img(s), h: s.name, sub: 'Inventions · ' + s.life + ' · ' + s.field, txt: s.name + ' mucit bilim insanı icat ' + s.field + ' ' + s.short + ' ' + s.discoveries.map(function (d) { return d[0]; }).join(' ') });
   });
   CATS.forEach(function (c) {
-    VY.SEARCH.push({ href: '#icatlar', img: VY.art(c.art, 'icat-' + c.id, '#c6f432'), h: c.name + ' (icatlar)', sub: 'Inventions · ' + c.items.length + ' icat', txt: c.name + ' icat ' + c.items.map(function (i) { return i[0] + ' ' + i[2]; }).join(' ') });
+    VY.SEARCH.push({ href: '#icatlar', img: VY.art(c.art, 'icat-' + c.id, '#d9a441'), h: c.name + ' (icatlar)', sub: 'Inventions · ' + c.items.length + ' icat', txt: c.name + ' icat ' + c.items.map(function (i) { return i[0] + ' ' + i[2]; }).join(' ') });
   });
 
   /* ---------- Ana sayfa ---------- */
   function hub() {
     var e = h.esc;
-    return '<section class="eg-hero iv-hero"><div class="wrap"><div>' + h.crumb([['Home', 'kesfet'], ['Inventions']]) +
-      '<span class="eg-k">INVENTIONS &amp; INVENTORS</span><h1>İcatlar ve Mucitler<span class="dot">.</span></h1>' +
+    return '<section class="eg-hero iv-hero"><div class="wrap"><div>' + h.crumb([['Ana sayfa', 'kesfet'], ['İcatlar ve Mucitler']]) +
+      '<span class="eg-k">İCATLAR · MUCİTLER · DENEYLER</span><h1>İcatlar ve Mucitler<span class="dot">.</span></h1>' +
       '<p class="d">Dünyayı değiştiren buluşlar, onları yapan insanlar ve buluşların gerçekte nasıl ortaya çıktığı. Tarayıcında çalışan deneylerle fiziği kendin dene.</p>' +
       '<div class="cta" style="margin-top:24px"><a class="btn p" href="#lab-hub" data-ivjump="ivLab">' + h.ico('flask') + 'Deney laboratuvarı</a><a class="btn g" href="#icatlar" data-ivjump="ivSci">' + h.ico('user') + 'Bilim insanları</a></div></div>' +
-      '<div class="iv-hero-im"><img src="' + VY.art('coil', 'icatlar-hero', '#c6f432') + '" alt=""></div></div></section>' +
+      '<div class="iv-hero-im"><img src="' + VY.art('coil', 'icatlar-hero', '#d9a441') + '" alt=""></div></div></section>' +
 
       '<section class="sec" id="ivLab"><div class="wrap">' + h.head('Deney laboratuvarı', '<small class="iv-hd">Tarayıcıda çalışır · ücretsiz</small>') +
       '<div class="iv-exps">' + EXPS.map(function (x, i) {
@@ -58,7 +58,7 @@
   function page(s) {
     var e = h.esc, i = SC.indexOf(s), prev = SC[(i + SC.length - 1) % SC.length], next = SC[(i + 1) % SC.length];
     var x = s.exp && EXPS.find(function (z) { return z.id === s.exp; });
-    return '<article class="iv-page"><div class="wrap"><div class="post-h">' + h.crumb([['Home', 'kesfet'], ['Inventions', 'icatlar'], [s.name]]) +
+    return '<article class="iv-page"><div class="wrap"><div class="post-h">' + h.crumb([['Ana sayfa', 'kesfet'], ['İcatlar ve Mucitler', 'icatlar'], [s.name]]) +
       '<span class="eg-k" style="margin-top:14px">' + e(s.field.toUpperCase()) + '</span><h1>' + e(s.name) + '</h1><p class="lead">' + e(s.short) + '</p>' +
       '<div class="iv-facts"><span>' + h.ico('time') + '<small>Yaşam</small><b>' + s.life + '</b></span><span>' + h.ico('compass') + '<small>Ülke</small><b>' + e(s.country) + '</b></span><span>' + h.ico('bulb') + '<small>Önemli keşif</small><b>' + s.discoveries.length + '</b></span></div>' +
       (x ? '<div class="cta" style="margin-top:20px"><a class="btn p" href="#mucit-' + s.id + '" data-ivjump="lab">' + h.ico('flask') + 'Deneyi aç: ' + e(x.h) + '</a></div>' : '') + '</div>' +
@@ -86,7 +86,7 @@
   }
 
   /* ---------- Deney altyapısı ---------- */
-  var LIME = '#c6f432', RED = '#ff3b47', MUT = '#9fa2a7', LINE = '#26282c', CU = '#d98a3a';
+  var LIME = '#d9a441', RED = '#c0394f', MUT = '#9fa2a7', LINE = '#26282c', CU = '#d98a3a';
   function makeCanvas(cv, hFn) {
     var o = {};
     o.fit = function () {
@@ -155,7 +155,7 @@
       txt(c, 'GALVANOMETRE', gx, gy + 32, MUT, '400 9px Michroma, sans-serif', 'center');
       /* LED */
       var lx = W * .9, ly = H * .22, gl = Math.min(1, Math.abs(ndl) * 1.3);
-      if (gl > .05) { var rg = c.createRadialGradient(lx, ly, 2, lx, ly, 46); rg.addColorStop(0, 'rgba(198,244,50,' + gl * .8 + ')'); rg.addColorStop(1, 'rgba(198,244,50,0)'); c.fillStyle = rg; c.beginPath(); c.arc(lx, ly, 46, 0, 7); c.fill(); }
+      if (gl > .05) { var rg = c.createRadialGradient(lx, ly, 2, lx, ly, 46); rg.addColorStop(0, 'rgba(217,164,65,' + gl * .8 + ')'); rg.addColorStop(1, 'rgba(217,164,65,0)'); c.fillStyle = rg; c.beginPath(); c.arc(lx, ly, 46, 0, 7); c.fill(); }
       c.fillStyle = gl > .05 ? 'rgb(' + Math.round(120 + 78 * gl) + ',' + Math.round(140 + 104 * gl) + ',50)' : '#2b3115'; c.beginPath(); c.arc(lx, ly, 11, 0, 7); c.fill();
       txt(c, 'LED', lx, ly + 28, MUT, '400 9px Michroma, sans-serif', 'center');
       /* teller */
@@ -290,7 +290,7 @@
       ws.forEach(function (w) {
         if (!I) return;
         for (var r = 34; r < 150; r += 38) {
-          c.strokeStyle = 'rgba(198,244,50,' + (0.05 + I / 20 * .18) * (1 - r / 170) + ')'; c.lineWidth = 1.5; c.setLineDash([6, 8]); c.lineDashOffset = -w.s * rot * 40;
+          c.strokeStyle = 'rgba(217,164,65,' + (0.05 + I / 20 * .18) * (1 - r / 170) + ')'; c.lineWidth = 1.5; c.setLineDash([6, 8]); c.lineDashOffset = -w.s * rot * 40;
           c.beginPath(); c.arc(w.x, w.y, r, 0, 7); c.stroke();
         }
         c.setLineDash([]);
