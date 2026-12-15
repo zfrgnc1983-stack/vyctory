@@ -2,6 +2,12 @@
 
 **NO RULES. JUST CURIOSITY.** · Merakın sınır tanımaz.
 
+## Kanal vitrini (Aralık 2026)
+Ana sayfa artık VYCTORY YouTube belgesel kanalının vitrini: zaman yolcusu karakteri, “Merak Et · Keşfet · Öğren” sloganı, Bölümler listesi ve YouTube bağlantısı.
+- **Yeni bölüm eklemek:** `js/app.js` içinde `EPIS` listesine bir satır ekleyin. `url` alanına videonun YouTube adresini yazın (boşsa kanal sayfasına gider), `ready: true` yapın, görseli `assets/` klasörüne koyup `img` alanına yazın.
+- **Menüde görünen bölümler:** `js/app.js` içindeki `NAV` listesi. Academy, English Game, Free World ve kategori sayfaları menüden kaldırıldı ama silinmedi; adresleriyle (`#academy`, `#english`, `#freeworld` …) açılmaya devam eder.
+- Bildirim zili, Kişisel Alan ve site içi arama gizlendi (`css/style.css` sonundaki ilk satır). Geri açmak için o satırı silmeniz yeterli.
+
 ## Nasıl açılır?
 Klasördeki `index.html` dosyasına çift tıklayın; site tarayıcıda açılır.
 İnternette yayınlamak için `YAYINLAMA.md` dosyasındaki adımları izleyin (GitHub Pages, ücretsiz).

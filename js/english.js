@@ -16,7 +16,7 @@
 
   /* arama dizini */
   ST.forEach(function (s) {
-    VY.SEARCH.push({ href: '#english-' + s.id, img: VY.art(s.art, 'hikaye-' + s.id, '#c6f432'), h: s.title + ' (English Game)', sub: 'İngilizce hikâye · ' + s.level + ' · ' + s.genre, txt: s.title + ' english game ingilizce hikaye oyun ' + s.desc + ' ' + Object.keys(s.words).join(' ') });
+    VY.SEARCH.push({ href: '#english-' + s.id, img: VY.art(s.art, 'hikaye-' + s.id, '#d9a441'), h: s.title + ' (English Game)', sub: 'İngilizce hikâye · ' + s.level + ' · ' + s.genre, txt: s.title + ' english game ingilizce hikaye oyun ' + s.desc + ' ' + Object.keys(s.words).join(' ') });
   });
 
   /* ---------- Sesli okuma (tarayıcının ücretsiz konuşma motoru) ---------- */
@@ -44,11 +44,11 @@
     var lvls = VY.EN_LEVELS, totalEnd = 0, foundEnd = 0;
     ST.forEach(function (s) { totalEnd += endingsOf(s).length; foundEnd += sp(s.id).endings.length; });
     var words = Object.keys(P.words);
-    return '<section class="eg-hero"><div class="wrap"><div>' + h.crumb([['Home', 'kesfet'], ['English Game']]) +
+    return '<section class="eg-hero"><div class="wrap"><div>' + h.crumb([['Ana sayfa', 'kesfet'], ['English Game']]) +
       '<span class="eg-k">CHOOSE YOUR REALITY</span><h1>English Game<span class="dot">.</span></h1>' +
       '<p class="d">Seçimlerinle değişen interaktif İngilizce hikâyeler. Her cümleyi normal ya da yavaş dinle, bilmediğin kelimeye dokun, Türkçe çeviriyi istediğinde aç. Hikâye bitince kelime, dinleme ve anlama testlerini çöz.</p>' +
       '<div class="nums"><div><b>' + ST.length + '</b><span>hikâye</span></div><div><b>' + foundEnd + '/' + totalEnd + '</b><span>bulunan son</span></div><div><b>' + words.length + '</b><span>öğrenilen kelime</span></div></div></div>' +
-      '<div class="frame"><img src="' + VY.art('signal', 'eg-hero', '#c6f432') + '" alt="Radyo sinyali illüstrasyonu"></div></div></section>' +
+      '<div class="frame"><img src="' + VY.art('signal', 'eg-hero', '#d9a441') + '" alt="Radyo sinyali illüstrasyonu"></div></div></section>' +
       '<section class="sec"><div class="wrap">' + h.head('Hikâyeler') +
       '<div class="tabs-l" role="group" aria-label="Seviye"><button class="chip on" data-eglv="">Tümü</button>' + lvls.map(function (l) {
         var n = ST.filter(function (s) { return s.levels.indexOf(l[0]) > -1; }).length;
@@ -68,7 +68,7 @@
     if (!list.length) return '<div class="box eg-soon"><b>' + lv + ' seviyesinde hikâye yakında.</b><p>Yeni hikâyeler eklendikçe burada görünecek.</p></div>';
     return list.map(function (s) {
       var p = sp(s.id), E = endingsOf(s), inProg = p.path.length > 1 && !s.nodes[p.path[p.path.length - 1].n].ending;
-      return '<article class="course eg-card"><div class="im"><img src="' + VY.art(s.art, 'hikaye-' + s.id, '#c6f432') + '" alt="" loading="lazy"><span class="lvl">' + s.level + '</span></div>' +
+      return '<article class="course eg-card"><div class="im"><img src="' + VY.art(s.art, 'hikaye-' + s.id, '#d9a441') + '" alt="" loading="lazy"><span class="lvl">' + s.level + '</span></div>' +
         '<div class="bd"><span class="area">' + s.genre + ' · ' + s.minutes + ' dk</span><h3><a href="#english-' + s.id + '">' + s.title + '</a></h3><p>' + s.desc + '</p>' +
         '<div class="pr"><div><span>Bulunan sonlar</span><b>' + p.endings.length + ' / ' + E.length + '</b></div><div class="bar"><i style="width:' + (p.endings.length / E.length * 100) + '%"></i></div>' +
         '<span class="btn p" style="margin-top:8px">' + (inProg ? 'Devam et' : p.endings.length ? 'Yeniden oyna' : 'Oyna') + h.ico('arr') + '</span></div></div></article>';

@@ -1,9 +1,9 @@
 /* VYCTORY v2 — Özel vektör illüstrasyonlar
    Her içerik görseli burada çizilir: koyu şehir silüeti, perspektif ızgara,
    neon çizgili bir ana nesne. Her ekran boyutunda nettir ve dosya indirmez.
-   Kullanım: VY.art('pylon', 'anahtar', '#c6f432') -> görsel adresi */
+   Kullanım: VY.art('pylon', 'anahtar', '#d9a441') -> görsel adresi */
 (function () {
-  var LIME = '#c6f432', RED = '#ff3b47';
+  var LIME = '#d9a441', RED = '#c0394f';
 
   function rng(str) {
     var h = 1779033703 ^ str.length;

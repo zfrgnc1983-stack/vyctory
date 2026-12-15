@@ -7,7 +7,7 @@
   var MON = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   function rec(id) { return A.find(function (r) { return r.id === id; }); }
   function col(id) { return COLS.find(function (c) { return c.id === id; }); }
-  function img(r) { return r.cover || VY.art(r.art, 'arsiv-' + r.id, r.col === 'tarih' ? '#ff3b47' : '#c6f432'); }
+  function img(r) { return r.cover || VY.art(r.art, 'arsiv-' + r.id, r.col === 'tarih' ? '#c0394f' : '#d9a441'); }
   function words(r) { return ((r.sum || []).join(' ') + ' ' + (r.story || '') + ' ' + (r.impact || '')).split(/\s+/).length; }
   function mins(r) { return Math.max(1, Math.ceil(words(r) / 130)); }
   function yr(y) { return y < 0 ? 'MÖ ' + (-y) : String(y); }
@@ -90,8 +90,8 @@
   function hub() {
     var e = h.esc, td = today(), rd = readSet(), tr = SORTED[Math.floor(SORTED.length / 2)];
     gCenter = td && td.r.rel && td.r.rel.length ? td.r.id : A[0].id;
-    return '<section class="arc-hero"><div class="wrap">' + h.crumb([['Home', 'kesfet'], ['The Archive']]) +
-      '<span class="eg-k">THE ARCHIVE · DİJİTAL MÜZE</span><h1>The Archive<span class="dot">.</span></h1>' +
+    return '<section class="arc-hero"><div class="wrap">' + h.crumb([['Ana sayfa', 'kesfet'], ['Arşiv']]) +
+      '<span class="eg-k">DİJİTAL MÜZE</span><h1>Arşiv<span class="dot">.</span></h1>' +
       '<p class="d">Bilim, mühendislik, tarih, sanat ve fikirlerin dönüm noktaları. Her kayıtta editoryal özet ile orijinal belge bilgisi ayrı tutulur; her bilgi kaynağıyla birlikte verilir.</p>' +
       '<label class="arc-q">' + h.ico('search') + '<input id="arcQ" type="search" placeholder="Arşivde ara: Galileo, patent, 1903, harita…" value="' + e(F.q) + '" aria-label="Arşivde ara"></label>' +
       '<div class="arc-stats"><span><b>' + LIST().length + '</b> kayıt</span><span><b>' + COLS.length + '</b> koleksiyon</span><span><b>' + yr(SORTED[0].y) + ' – ' + SORTED[SORTED.length - 1].y + '</b></span></div></div></section>' +
@@ -108,7 +108,7 @@
       '<section class="sec t0"><div class="wrap">' + h.head('Koleksiyonlar') + '<div class="arc-cols">' +
       COLS.map(function (c) {
         var n = LIST().filter(function (r) { return r.col === c.id; }).length;
-        return '<button class="arc-col' + (F.col === c.id ? ' on' : '') + '" data-arccol="' + c.id + '"><img src="' + VY.art(c.art, 'arsiv-col-' + c.id, c.id === 'tarih' ? '#ff3b47' : '#c6f432') + '" alt="" loading="lazy"><span><b>' + e(c.name) + '</b><small>' + e(c.tr) + ' · ' + n + ' kayıt</small></span></button>';
+        return '<button class="arc-col' + (F.col === c.id ? ' on' : '') + '" data-arccol="' + c.id + '"><img src="' + VY.art(c.art, 'arsiv-col-' + c.id, c.id === 'tarih' ? '#c0394f' : '#d9a441') + '" alt="" loading="lazy"><span><b>' + e(c.name) + '</b><small>' + e(c.tr) + ' · ' + n + ' kayıt</small></span></button>';
       }).join('') + '</div></div></section>' +
 
       '<section class="sec t0" id="arcRes"><div class="wrap">' + h.head('Tüm kayıtlar', '<button class="btn s" id="arcClr" hidden>Filtreleri temizle</button>') +
@@ -165,7 +165,7 @@
   function page(r) {
     if (r.cms) return cmsPage(r);
     var e = h.esc, c = col(r.col), sib = A.filter(function (x) { return x.col === r.col; }), i = sib.indexOf(r), prev = sib[(i + sib.length - 1) % sib.length], next = sib[(i + 1) % sib.length];
-    return '<article class="arc-page"><div class="wrap"><div class="post-h">' + h.crumb([['Home', 'kesfet'], ['The Archive', 'arsiv'], [c.name]]) +
+    return '<article class="arc-page"><div class="wrap"><div class="post-h">' + h.crumb([['Ana sayfa', 'kesfet'], ['Arşiv', 'arsiv'], [c.name]]) +
       '<div class="arc-tags"><span class="arc-ty' + (r.type === 'Orijinal belge' || r.type === 'Patent' ? ' o' : '') + '">' + e(r.type) + '</span><span class="lvl ' + r.lvl + '">' + r.lvl + '</span></div>' +
       '<h1>' + e(r.t) + '</h1><p class="lead">' + e(r.d) + '</p>' +
       '<div class="iv-facts"><span>' + h.ico('cal') + '<small>Dönem / tarih</small><b>' + e(r.date) + '</b></span><span>' + h.ico('user') + '<small>Yazar / kişi</small><b>' + e(r.by) + '</b></span><span>' + h.ico('clock') + '<small>Okuma süresi</small><b>' + mins(r) + ' dk</b></span></div></div>' +
@@ -204,7 +204,7 @@
     var shown = files.filter(function (f) { return !f.original; });
     return '<article class="arc-page cms-page"><div class="wrap">' +
       (r.hidden ? '<div class="cms-prev-bar">' + h.ico('info') + 'ÖNİZLEME — Bu içerik henüz yayında değil. Ziyaretçiler göremez.</div>' : '') +
-      '<div class="post-h">' + h.crumb([['Home', 'kesfet'], ['The Archive', 'arsiv'], [c.name]]) +
+      '<div class="post-h">' + h.crumb([['Ana sayfa', 'kesfet'], ['Arşiv', 'arsiv'], [c.name]]) +
       '<div class="arc-tags"><span class="arc-ty">' + e(r.type) + '</span>' + (r.sub ? '<span class="cms-sub">' + e(r.sub) + '</span>' : '') + '</div>' +
       '<h1>' + e(r.t) + '</h1>' + (r.d ? '<p class="lead">' + e(r.d) + '</p>' : '') +
       '<div class="iv-facts">' + (r.date ? '<span>' + h.ico('cal') + '<small>Dönem / tarih</small><b>' + e(r.date) + '</b></span>' : '') +
@@ -258,8 +258,8 @@
     match: function (r) { return r === 'arsiv' || (r.indexOf('kayit-') === 0 && !!rec(r.slice(6))); },
     render: function (r) {
       h = VY.h; cur = r === 'arsiv' ? null : rec(r.slice(6));
-      if (!cur) return { html: '<div class="arc-view">' + hub() + '</div>', title: 'The Archive · VYCTORY', desc: 'Bilim, mühendislik, tarih, sanat, felsefe ve keşiflerin dönüm noktalarını anlatan görsel dijital müze.' };
-      return { html: '<div class="arc-view">' + page(cur) + '</div>', title: cur.t + ' · The Archive · VYCTORY', desc: cur.d };
+      if (!cur) return { html: '<div class="arc-view">' + hub() + '</div>', title: 'Arşiv · VYCTORY', desc: 'Bilim, mühendislik, tarih, sanat, felsefe ve keşiflerin dönüm noktalarını anlatan görsel dijital müze.' };
+      return { html: '<div class="arc-view">' + page(cur) + '</div>', title: cur.t + ' · Arşiv · VYCTORY', desc: cur.d };
     },
     mount: function () {
       document.addEventListener('click', onClick); document.addEventListener('input', onInput);

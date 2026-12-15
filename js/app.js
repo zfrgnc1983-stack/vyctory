@@ -5,7 +5,7 @@
   'use strict';
   var CATS = VY.CATS, A = VY.ARTICLES, COURSES = VY.COURSES;
   VY.MODULES = VY.MODULES || []; VY.SEARCH = VY.SEARCH || [];
-  var LIME = '#c6f432', RED = '#ff3b47';
+  var LIME = '#d9a441', RED = '#c0394f';
 
   /* ---------- Yardımcılar ---------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -48,27 +48,36 @@
 
   /* ---------- Menü ---------- */
   /* Ana menü (V3): 7 ana bölüm + "Daha fazla" */
-  var NAV = [
-    { id: 'kesfet', name: 'Home', tr: 'Ana sayfa', ic: 'home' },
-    { id: 'muhendislik', name: 'Engineering', tr: 'Mühendislik', ic: 'bolt' },
-    { id: 'academy', name: 'Academy', tr: 'Eğitim – Academy', ic: 'cap' },
-    { id: 'english', name: 'English Game', tr: 'İngilizce hikâye oyunu', ic: 'lang' },
-    { id: 'icatlar', name: 'Inventions', tr: 'İcatlar ve mucitler', ic: 'bulb' },
-    { id: 'arsiv', name: 'The Archive', tr: 'Dijital kütüphane', ic: 'book' },
-    { id: 'freeworld', name: 'Free World', tr: 'Serbest keşif oyunu', ic: 'tree' }
+  /* ---------- Bölümler (yeni bölüm yayınlanınca buraya ekleyin; url boşsa kanal sayfasına gider) ---------- */
+  var EPIS = [
+    { no: 'Bölüm 1', short: 'Ampère', h: 'André-Marie Ampère: Elektriğe adını veren adam', img: 'assets/bolum-ampere.jpg', url: '', ready: true,
+      d: '1820’de Ørsted, akım taşıyan bir telin pusula iğnesini saptırdığını gösterdi. Ampère haberi duyunca iki tel arasındaki çekme ve itme kuvvetini buldu ve matematiğini kurdu. VYCTORY bizi devrim yıllarının Lyon’una, hikâyenin başladığı yere götürüyor.' },
+    { no: 'Bölüm 2', short: 'Malazgirt', h: 'Malazgirt, 1071', ready: false,
+      d: 'Anadolu’nun kapısını açan savaşa, iki ordunun karşı karşıya geldiği güne gidiyoruz.' },
+    { no: 'Bölüm 3', short: 'Goya', h: 'Francisco Goya ve Engizisyon', ready: false,
+      d: 'İspanyol ressam Goya, bir tablosu yüzünden Engizisyon’un önüne çağrıldı. Bir resim neden bu kadar korkutucu olabilir?' }
   ];
-  var MORE = CATS.filter(function (c) { return ['muhendislik', 'academy'].indexOf(c.id) < 0; }).map(function (c) { return { id: c.id, name: cname(c), ic: c.ic }; }).concat([{ id: 'kisisel', name: 'Kişisel Alan', ic: 'user' }]);
+  /* Kanal sitesi: yalnızca içeriği hazır olan bölümler menüde. Diğer bölümler (#academy, #english, #freeworld ...) adresle açılmaya devam eder. */
+  var YT = 'https://www.youtube.com/@vyctoryturkiye';
+  var NAV = [
+    { id: 'kesfet', name: 'Ana sayfa', tr: 'Kanalın vitrini', ic: 'home' },
+    { id: 'icatlar', name: 'İcatlar ve Mucitler', tr: 'Bilim insanları ve deneyler', ic: 'bulb' },
+    { id: 'arsiv', name: 'Arşiv', tr: 'Dijital müze', ic: 'book' }
+  ];
+  var MORE = [];
   var MOREIDS = MORE.map(function (n) { return n.id; });
-  $('#nav').innerHTML = NAV.map(function (n) { return '<a href="#' + n.id + '" data-r="' + n.id + '">' + n.name + '</a>'; }).join('') +
-    '<div class="more-w"><button id="moreBtn" aria-expanded="false" aria-controls="moreMenu">Daha fazla' + ico('chev', 'i chv') + '</button><div class="pop more" id="moreMenu">' +
+  $('#nav').innerHTML = '<a href="#kesfet" data-scroll="bolumler">Bölümler</a>' + NAV.slice(1).map(function (n) { return '<a href="#' + n.id + '" data-r="' + n.id + '">' + n.name + '</a>'; }).join('') +
+    '<a href="' + YT + '" target="_blank" rel="noopener" class="yt-l">YouTube' + ico('ext') + '</a>' +
+    '<div class="more-w" hidden><button id="moreBtn" aria-expanded="false" aria-controls="moreMenu">Daha fazla' + ico('chev', 'i chv') + '</button><div class="pop more" id="moreMenu">' +
     MORE.map(function (n) { return '<a href="#' + n.id + '" data-r="' + n.id + '">' + ico(n.ic) + n.name + '</a>'; }).join('') + '</div></div>';
   $('#drawerNav').innerHTML = NAV.map(function (n) { return '<a href="#' + n.id + '" data-r="' + n.id + '">' + ico(n.ic) + '<span>' + n.name + '<small>' + n.tr + '</small></span></a>'; }).join('') +
-    '<div class="dsep">Diğer alanlar</div>' + MORE.map(function (n) { return '<a href="#' + n.id + '" data-r="' + n.id + '">' + ico(n.ic) + n.name + '</a>'; }).join('');
+    '<a href="#kesfet" data-scroll="bolumler">' + ico('video') + '<span>Bölümler<small>Yayınlanan ve hazırlanan belgeseller</small></span></a>' +
+    '<a href="' + YT + '" target="_blank" rel="noopener">' + ico('play') + '<span>YouTube kanalı<small>@vyctoryturkiye</small></span></a>';
   $('#rail').innerHTML = NAV.map(function (n, i) { return '<a href="#' + n.id + '" data-r="' + n.id + '" title="' + n.name + '">0' + (i + 1) + '</a>'; }).join('');
-  $('#tabs').innerHTML = '<a href="#kesfet" data-r="kesfet">' + ico('home') + 'Home</a><button id="tabCats" aria-label="Tüm menü">' + ico('grid') + 'Menü</button>' +
-    '<a href="#english" data-r="english">' + ico('lang') + 'English</a><a href="#arsiv" data-r="arsiv">' + ico('book') + 'Archive</a><a href="#kisisel" data-r="kisisel">' + ico('user') + 'Kâşif</a>';
-  $('#f1').innerHTML = NAV.slice(3).map(function (n) { return '<li><a href="#' + n.id + '">' + n.name + '</a></li>'; }).join('') + CATS.map(function (c) { return '<li><a href="#' + c.id + '">' + c.name + '</a></li>'; }).join('');
-  $('#f2').innerHTML = COURSES.slice(0, 5).map(function (k) { return '<li><a href="#kurs-' + k.id + '">' + k.h + '</a></li>'; }).join('') + '<li><a href="#academy">Tüm kurslar</a></li>';
+  $('#tabs').innerHTML = '<a href="#kesfet" data-r="kesfet">' + ico('home') + 'Ana sayfa</a><a href="#kesfet" data-scroll="bolumler">' + ico('video') + 'Bölümler</a>' +
+    '<a href="#icatlar" data-r="icatlar">' + ico('bulb') + 'İcatlar</a><a href="#arsiv" data-r="arsiv">' + ico('book') + 'Arşiv</a><button id="tabCats" aria-label="Tüm menü">' + ico('grid') + 'Menü</button>';
+  $('#f1').innerHTML = NAV.slice(1).map(function (n) { return '<li><a href="#' + n.id + '">' + n.name + '</a></li>'; }).join('');
+  $('#f2').innerHTML = EPIS.map(function (b) { return '<li><a href="#kesfet" data-scroll="bolumler">' + b.no + ': ' + b.short + '</a></li>'; }).join('') + '<li><a href="' + YT + '" target="_blank" rel="noopener">YouTube kanalı</a></li>';
 
   /* ---------- Kart şablonları ---------- */
   function artCard(a, big) {
@@ -97,59 +106,43 @@
   var V = {};
 
   V.home = function () {
-    var feat = VY.FEATURED.map(art), lessons = COURSES.reduce(function (s, k) { return s + k.L.length; }, 0);
-    var kw = ['TEKNOLOJİ', 'EĞİTİM', 'ÜRETİM', 'SANAT', 'KEŞİF', 'YAŞAM'];
-    var started = COURSES.filter(function (k) { return pct(k) > 0 && pct(k) < 100; });
-    var showC = started.concat(COURSES.filter(function (k) { return started.indexOf(k) < 0; })).slice(0, 3);
-    return '<section class="hero" aria-label="Karşılama">' +
-      '<picture><source media="(max-width:640px)" srcset="assets/hero-mobil.jpg"><img class="hbg" src="assets/hero.jpg" alt="Ay ışığında şehre bakan VYCTORY kâşifi" fetchpriority="high" width="1405" height="755"></picture>' +
-      '<div class="shade"></div><div class="scan"></div><span class="corner"></span><span class="corner b"></span>' +
-      '<div class="wrap"><div class="lock"><svg aria-hidden="true"><use href="#logo"/></svg><b>VYCTORY</b><span></span><em>NO RULES.<br>JUST CURIOSITY.</em></div>' +
-      '<h1>Merakın sınır tanımaz<span class="dot">.</span></h1><p class="sub">Öğren. Üret. Keşfet. Kendi yolunu çiz.</p>' +
-      '<div class="cta"><a class="btn p" href="#kesfet" data-scroll="alanlar">Keşfetmeye Başla' + ico('arr') + '</a>' +
-      '<a class="btn g" href="#kesfet" data-scroll="nedir"><svg class="i" style="fill:currentColor;stroke:none"><path d="M7 5v14l11-7z"/></svg>VYCTORY Nedir?</a></div></div>' +
-      '<div class="kw" aria-hidden="true">' + kw.map(function (k) { return '<span>' + k + '</span>'; }).join('') + '</div>' +
+    var ep = function (e) {
+      var href = e.url || YT;
+      return '<article class="ep' + (e.ready ? '' : ' soon') + '">' +
+        (e.img ? '<a class="im" href="' + href + '" target="_blank" rel="noopener"><img src="' + e.img + '" alt="" loading="lazy" width="960" height="540"><span class="pl">' + ico('play') + '</span></a>' : '<div class="im ph"><svg aria-hidden="true"><use href="#logo"/></svg></div>') +
+        '<div class="bd"><span class="k">' + e.no + (e.ready ? '' : ' · Hazırlanıyor') + '</span><h3>' + e.h + '</h3><p>' + e.d + '</p>' +
+        (e.ready ? '<a class="btn p sm" href="' + href + '" target="_blank" rel="noopener">YouTube’da izle' + ico('ext') + '</a>' : '') + '</div></article>';
+    };
+    return '<section class="hero vy" aria-label="Karşılama">' +
+      '<picture><source media="(max-width:640px)" srcset="assets/hero-vyctory-mobil.jpg"><img class="hbg" src="assets/hero-vyctory.jpg" alt="Bordo pelerinli, geniş kenarlı şapkalı zaman yolcusu VYCTORY, arkasında dev bir saat" fetchpriority="high" width="1672" height="941"></picture>' +
+      '<div class="shade"></div>' +
+      '<div class="wrap"><div class="hx"><span class="eyb">Türkçe belgesel · YouTube</span>' +
+      '<h1>Tarihin içinde bir zaman yolcusu<span class="dot">.</span></h1>' +
+      '<p class="slg">Merak Et · Keşfet · Öğren</p>' +
+      '<p class="sub">Bilimi, sanatı ve tarihi değiştiren anlara gidiyoruz. VYCTORY saatine bastığında zaman durur; sen de olanı yakından görürsün.</p>' +
+      '<div class="cta"><a class="btn p" href="#kesfet" data-scroll="bolumler">Bölümleri gör' + ico('arr') + '</a>' +
+      '<a class="btn g" href="' + YT + '" target="_blank" rel="noopener">' + ico('play') + 'YouTube kanalı</a></div></div></div>' +
       '</section>' +
 
-      '<div class="wrap" id="alanlar"><h2 class="sr">Alanlar</h2><div class="cats">' + CATS.map(function (c) {
-        var sub = c.id === 'academy' ? COURSES.length + ' kurs · ' + countFor(c) + ' yazı' : countFor(c) + ' içerik';
-        return '<a class="cat' + (c.red ? ' red' : '') + '" href="#' + c.id + '"><div class="im"><img src="' + imgC(c) + '" alt="" width="640" height="360"></div>' +
-          '<div class="bd">' + ico(c.ic) + '<h3>' + c.name + '</h3><p>' + c.d + '</p><div class="ft"><span>' + sub + '</span>' + ico('arr') + '</div></div></a>';
-      }).join('') + '</div></div>' +
-      newWorlds() +
-      '<section class="sec" id="nedir"><div class="wrap about"><div>' +
-      '<h2>VYCTORY nedir<span class="dot">?</span></h2>' +
-      '<p>VYCTORY, merak eden herkes için kurulmuş bir dijital dünya. Trafo merkezlerinden film müziklerine, Python’dan uzaydaki yaşama kadar birbirinden farklı alanlar burada aynı çatı altında buluşur.</p>' +
-      '<p>Kural yok. Bir konuya bir yerden girip bambaşka bir yerden çıkabilirsin. Önemli olan soru sormak, denemek ve öğrendiğini üretmeye dönüştürmek.</p>' +
-      '<div class="nums"><div><b>' + CATS.length + '</b><span>alan</span></div><div><b>' + A.length + '</b><span>içerik</span></div><div><b>' + COURSES.length + '</b><span>kurs</span></div><div><b>' + lessons + '</b><span>ders</span></div></div></div>' +
-      '<div class="pillars">' + [['learn', 'Öğren', 'Seviyeli kurslar, kısa dersler ve testlerle kendi hızında ilerle.'], ['make', 'Üret', 'Projeleri adım adım takip et, kendi atölyende dene, paylaş.'], ['compass', 'Keşfet', 'Alanlar arasında gezin, beklemediğin bağlantıları bul.']].map(function (p) {
+      '<section class="sec" id="bolumler"><div class="wrap">' + head('Bölümler', '<a class="more" href="' + YT + '" target="_blank" rel="noopener">Kanala git' + ico('ext') + '</a>') +
+      '<div class="eps">' + EPIS.map(ep).join('') + '</div></div></section>' +
+
+      '<section class="sec band" id="nedir"><div class="wrap about"><div>' +
+      '<h2>VYCTORY kim<span class="dot">?</span></h2>' +
+      '<p>Geniş kenarlı bir şapka, yıpranmış bordo bir pelerin, göğsünde altın bir V ve kemerinde bir cep saati. VYCTORY zamanın içinde dolaşan bir yolcu. Saatine bastığında zaman durur; o da durmuş sahnede dolaşıp olanı bize gösterir.</p>' +
+      '<p>Tarihî kişilerle konuşmaz, kimse onun orada olduğunu bilmez. Her bölümde bir deneyin, bir savaşın ya da bir tablonun doğduğu ana gideriz.</p>' +
+      '<p class="note-k">' + ico('check') + 'Uydurma tarih ve alıntı kullanmayız. Her bölümün kaynakları video açıklamasında yer alır.</p></div>' +
+      '<div class="pillars">' + [['quiz', 'Merak Et', 'Her bölüm bir soruyla başlar: bu nasıl oldu?'], ['compass', 'Keşfet', 'Zamanı durdurup o ana gideriz: laboratuvara, savaş meydanına, atölyeye.'], ['learn', 'Öğren', 'Olayı doğru kişiye, doğru tarihe ve kaynağına bağlarız.']].map(function (p) {
         return '<div class="pillar"><span class="pi">' + ico(p[0]) + '</span><div><b>' + p[1] + '</b><span>' + p[2] + '</span></div></div>';
       }).join('') + '</div></div></section>' +
-
-      '<section class="sec t0"><div class="wrap">' + head('Öne Çıkanlar', '<div class="arrows"><button data-row="-1" aria-label="Önceki">' + ico('left') + '</button><button data-row="1" aria-label="Sonraki">' + ico('arr') + '</button></div>') +
-      '<div class="feat">' + artCard(feat[0], true) + '<div class="stack">' + feat.slice(1, 4).map(function (a) { return miniA(a); }).join('') + '</div></div>' +
-      '<div class="row" id="featRow">' + feat.slice(4).concat(feat.slice(1, 4)).map(function (a) { return artCard(a); }).join('') + '</div></div></section>' +
-
-      '<section class="sec band"><div class="wrap">' + head('VYCTORY Academy', '<a class="more" href="#academy">Tüm kurslar' + ico('arr') + '</a>') +
-      '<p class="lede">İngilizceden koruma sistemlerine, seviyeli kurslar, ilerleme takibi, testler ve çocuklar için eğitici oyunlar.</p>' +
-      '<div class="grid">' + showC.map(courseCard).join('') + '</div></div></section>' +
-
-      '<section class="sec"><div class="wrap">' + head('Yeni Eklenenler', '<a class="more" href="#" data-search>Tüm içeriklerde ara' + ico('arr') + '</a>') +
-      '<div class="grid" id="newGrid">' + byDate.slice(0, 8).map(function (a) { return artCard(a); }).join('') + '</div>' +
-      '<div style="text-align:center;margin-top:28px"><button class="btn s" id="moreNew">Daha fazla göster</button></div></div></section>' +
-
-      '<section class="mani" id="manifesto"><div class="wrap"><div class="big">No rules.<br>Just curiosity<span class="dot">.</span><small>VYCTORY manifestosu: Burada kimse sana neyi merak etmen gerektiğini söylemez. Mühendis sinemayı, öğrenci uzayı, çocuk kodu keşfedebilir.</small></div>' +
-      '<ol>' + VY.MANIFESTO.map(function (m) { return '<li>' + m + '</li>'; }).join('') + '</ol></div>' +
-      '<svg class="slashes" aria-hidden="true"><use href="#slash"/></svg></section>';
+      newWorlds();
   };
 
   function newWorlds() {
-    var W = [['english', 'English Game', 'Choose your reality', 'Seçimlerinle değişen İngilizce bilim kurgu hikâyeleri. İlk hikâye: The Last Signal.', 'signal', LIME],
-      ['icatlar', 'Inventions', 'İcatlar ve mucitler', 'Faraday’dan Curie’ye on bilim insanı, sekiz icat alanı ve tarayıcıda çalışan deneyler.', 'coil', LIME],
-      ['arsiv', 'The Archive', 'Dijital bilgi müzesi', 'Sekiz koleksiyon, kısa özetler, zaman yolculuğu ve birbirine bağlı fikirler.', 'book', RED],
-      ['freeworld', 'Free World', 'Serbest keşif', 'Gün batımında bir orman. Görev yok, yarış yok. Yürü, ata bin, göl kenarında dinlen.', 'forest', LIME]];
-    return '<section class="sec t0" style="padding-top:clamp(44px,6vw,84px)"><div class="wrap">' + head('Yeni dünyalar', '<span class="nw">V3</span>') +
-      '<div class="worlds">' + W.map(function (w) {
+    var W = [['icatlar', 'İcatlar ve Mucitler', 'Bilim insanları ve deneyler', 'Faraday’dan Curie’ye on bilim insanı, sekiz icat alanı ve tarayıcıda çalışan deneyler. Ampère deneyi de burada.', 'coil', LIME],
+      ['arsiv', 'Arşiv', 'Dijital müze', 'Sekiz koleksiyon, kısa özetler, zaman yolculuğu ve birbirine bağlı fikirler.', 'book', RED]];
+    return '<section class="sec"><div class="wrap">' + head('Bölümlerin ötesinde') +
+      '<div class="worlds two">' + W.map(function (w) {
         return '<a class="world" href="#' + w[0] + '"><img src="' + VY.art(w[4], 'dunya-' + w[0], w[5]) + '" alt="" loading="lazy"><div class="wb"><span>' + w[2] + '</span><h3>' + w[1] + '</h3><p>' + w[3] + '</p><b>Keşfet' + ico('arr') + '</b></div></a>';
       }).join('') + '</div></div></section>';
   }
@@ -157,7 +150,7 @@
   V.cat = function (c) {
     var list = A.filter(function (a) { return a.c === c.id; });
     var topics = c.t.filter(function (t) { return list.some(function (a) { return a.t === t; }); });
-    return '<section class="pb"><div class="wrap"><div>' + crumb([['Keşfet', 'kesfet'], [c.name]]) +
+    return '<section class="pb"><div class="wrap"><div>' + crumb([['Ana sayfa', 'kesfet'], [c.name]]) +
       '<div class="ic' + (c.red ? ' red' : '') + '">' + ico(c.ic) + '</div><h1>' + c.name + '<span class="dot">.</span></h1><p class="d">' + c.l + '</p>' +
       '<div class="filters" role="group" aria-label="Konu filtresi"><button class="chip on" data-chip="">Tümü · ' + list.length + '</button>' +
       topics.map(function (t) { return '<button class="chip" data-chip="' + t + '">' + t + '</button>'; }).join('') + '</div></div>' +
@@ -189,7 +182,7 @@
     var c = cat('academy'), T = totals(), nk = nextLesson();
     var lv = ['Tümü', 'Başlangıç', 'Orta', 'İleri', 'Çocuk'];
     var dq = COURSES.slice(0, 5).map(function (k) { return k.Q[0]; });
-    return '<section class="pb acad-hero"><div class="wrap"><div>' + crumb([['Keşfet', 'kesfet'], ['Eğitim – Academy']]) +
+    return '<section class="pb acad-hero"><div class="wrap"><div>' + crumb([['Ana sayfa', 'kesfet'], ['Eğitim – Academy']]) +
       '<div class="ic">' + ico('cap') + '</div><h1>VYCTORY Academy<span class="dot">.</span></h1><p class="d">' + c.l + '</p>' +
       '<div class="filters">' + c.t.map(function (t) { return '<span class="chip" style="cursor:default">' + t + '</span>'; }).join('') + '</div></div>' +
       '<div class="overall"><h3>Öğrenme ilerlemen</h3><div class="big">' + T.done + '<small>/ ' + T.all + ' ders tamamlandı</small></div>' +
@@ -234,7 +227,7 @@
 
   V.course = function (k) {
     var p = pct(k), d = (S.prog[k.id] || []).length, mins = k.L.reduce(function (s, l) { return s + l[2]; }, 0);
-    return '<section class="pb"><div class="wrap"><div>' + crumb([['Keşfet', 'kesfet'], ['Academy', 'academy'], [k.h]]) +
+    return '<section class="pb"><div class="wrap"><div>' + crumb([['Ana sayfa', 'kesfet'], ['Academy', 'academy'], [k.h]]) +
       '<div style="display:flex;gap:10px;align-items:center;margin-bottom:16px"><span class="lvl ' + k.lvl + '">' + k.lvl + '</span><span style="color:var(--lime);font-weight:600;font-size:14px">' + k.area + '</span></div>' +
       '<h1>' + k.h + '<span class="dot">.</span></h1><p class="d">' + k.d + '</p>' +
       '<div class="mt" style="font-size:14px;padding-top:16px"><span>' + ico('list') + k.L.length + ' ders</span><span>' + ico('clock') + mins + ' dk</span><span>' + ico('quiz') + k.Q.length + ' soruluk test</span></div>' +
@@ -254,7 +247,7 @@
     var prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
     var rel = list.filter(function (x) { return x !== a; }).slice(0, 3);
     var on = S.saved.indexOf(a.id) > -1;
-    return '<article><div class="wrap" style="z-index:5"><header class="post-h">' + crumb([['Keşfet', 'kesfet'], [c.name, c.id], [a.t]]) +
+    return '<article><div class="wrap" style="z-index:5"><header class="post-h">' + crumb([['Ana sayfa', 'kesfet'], [c.name, c.id], [a.t]]) +
       '<span class="ctag' + (c.red ? ' red' : '') + '">' + ico(c.ic) + cname(c) + ' · ' + a.k + '</span>' +
       '<h1>' + a.h + '</h1><p class="lead">' + a.s + '</p>' +
       '<div class="mt"><span>' + ico('clock') + a.m + ' dk okuma</span><span>' + ico('cal') + fdate(a.d) + '</span><span>' + ico('compass') + a.t + '</span></div>' +
@@ -272,7 +265,7 @@
 
   V.me = function () {
     var nm = S.profile.name || 'Kâşif';
-    return '<section class="pb"><div class="wrap one"><div>' + crumb([['Keşfet', 'kesfet'], ['Kişisel Alan']]) +
+    return '<section class="pb"><div class="wrap one"><div>' + crumb([['Ana sayfa', 'kesfet'], ['Kişisel Alan']]) +
       '<h1>Selam, <span id="hiName">' + esc(nm) + '</span><span class="dot">.</span></h1><p class="d">Kaydettiğin içerikler, okuma listelerin, ders ilerlemen ve notların burada.</p>' +
       '<div class="warn" role="note">' + ico('info') + '<div><b>Bu gerçek bir üyelik sistemi değildir.</b> Giriş, şifre veya sunucu yoktur. Buradaki bilgiler yalnızca bu tarayıcıda, bu cihazda saklanır; başka cihazlarda görünmez ve tarayıcı verileri silinirse kaybolur. Lütfen kişisel veya gizli bilgi yazmayın.</div></div></div></div></section>' +
       '<section class="sec"><div class="wrap me"><div class="col">' +
@@ -395,6 +388,7 @@
     var m = $('meta[name=description]'); if (m) m.setAttribute('content', desc);
     var o = $('meta[property="og:title"]'); if (o) o.setAttribute('content', title);
   }
+  var HOME_T = 'VYCTORY · Tarihin içinde bir zaman yolcusu | Türkçe belgesel', HOME_D = 'VYCTORY, bilimi, sanatı ve tarihi değiştiren anlara giden Türkçe belgesel kanalı. Ampère, Malazgirt, Goya. Merak Et · Keşfet · Öğren.';
   function route() {
     var r = location.hash.slice(1), html, act = r, c, a, k, mod = null;
     closeAll();
@@ -415,7 +409,7 @@
     } else if (r === 'kisisel') {
       html = V.me(); setMeta('Kişisel Alan · VYCTORY', 'Kaydettiğin içerikler, okuma listelerin, ders ilerlemen ve notların.');
     } else {
-      act = 'kesfet'; html = V.home(); setMeta('VYCTORY — Merakın sınır tanımaz.', 'VYCTORY: mühendislik, eğitim, teknoloji, hobiler, müzik, sinema, bilim ve yaşam üzerine Türkçe keşif platformu. No rules. Just curiosity.');
+      act = 'kesfet'; html = V.home(); setMeta(HOME_T, HOME_D);
     }
     $('#app').innerHTML = '<div class="view">' + html + '</div>';
     $$('[data-r]').forEach(function (el) { var on = el.dataset.r === act; el.classList.toggle('on', on); if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); });
