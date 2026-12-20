@@ -1,12 +1,19 @@
-/* VYCTORY Yönetim Paneli
-   - Giriş: Supabase Authentication (e-posta + şifre). Yetki: veritabanındaki "admins" tablosu.
-   - Oturum yalnızca bu sekmede tutulur (sessionStorage); 30 dk işlem yoksa kendiliğinden kapanır.
-   - Yükleme güvenliği: önce TÜM dosyalar yüklenir, sonra kayıt yazılır. Bir adım başarısız olursa
-     yeni yüklenen dosyalar silinir ve kayıt değişmeden kalır. Eski dosyalar ancak kayıt başarıyla
-     güncellendikten sonra silinir. */
+/* VYCTORY Yönetim Paneli (GitHub sürümü)
+   - İçerikler depodaki data/cms.json dosyasında, yüklenen dosyalar uploads/ klasöründe durur.
+   - Giriş: GitHub erişim anahtarı (fine-grained token). Anahtar yalnızca bu tarayıcıda saklanır:
+     "Bu cihazda hatırla" seçili değilse sekme kapanınca ya da 30 dk işlem yapılmazsa silinir.
+   - Her kayıt tek bir GitHub commit'idir: yeni dosyalar, güncel içerik listesi ve silinen dosyalar
+     aynı anda yazılır. Bir adım başarısız olursa hiçbir şey değişmez. */
 (function () {
   'use strict';
-  var CFG = window.VY_CMS || {}, BUCKET = CFG.bucket || 'vyctory';
+  var CFG = Object.assign({}, window.VY_CMS || {});
+  /* github.io adresinden açıldıysa kullanıcı/depo adresten alınır */
+  (function () {
+    var m = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname), seg = location.pathname.split('/').filter(Boolean)[0];
+    if (m && !CFG.owner) CFG.owner = m[1];
+    if (m && !CFG.repo && seg && seg !== 'admin') CFG.repo = seg;
+  })();
+  var UP = (CFG.uploads || 'uploads').replace(/\/+$/, ''), TOKEN_KEY = 'vy-admin-gh-token';
   var MB = 1048576, MAX_FILE = 50 * MB, IDLE_MS = 30 * 60 * 1000;
   var EXT = {
     jpg: ['image/jpeg', 'image'], jpeg: ['image/jpeg', 'image'], png: ['image/png', 'image'], webp: ['image/webp', 'image'],
@@ -18,7 +25,7 @@
   var TYPES = ['Fotoğraf', 'Orijinal belge', 'Çizim', 'Makale', 'Kitap / PDF', 'Video/animasyon', '3D model', 'Biyografi', 'Patent', 'Deney', 'Eser özeti'];
   var ARTS = [['column', 'Sütun (tarih)'], ['bulb', 'Ampul (icat)'], ['blueprint', 'Teknik çizim'], ['telescope', 'Teleskop (bilim)'], ['screen', 'Ekran (sanat)'], ['book', 'Kitap'], ['printer', '3D yazıcı'], ['reel', 'Film makarası'], ['atom', 'Atom'], ['wrench', 'İngiliz anahtarı'], ['mountain', 'Dağ (coğrafya)'], ['chart', 'Grafik'], ['signal', 'Sinyal'], ['compass', 'Pusula'], ['chip', 'Çip'], ['saturn', 'Satürn'], ['coil', 'Bobin'], ['pylon', 'Enerji direği']];
   var COLS = [['', 'Ayrı koleksiyon olarak göster'], ['tarih', 'Tarih ve Antik Eserler'], ['bilim', 'Bilim ve Keşifler'], ['muhendislik', 'Mühendislik ve İcatlar'], ['sanat', 'Sanat ve Tasarım'], ['felsefe', 'Felsefe ve Fikirler'], ['cografya', 'Coğrafya ve Keşif'], ['makale', 'Makaleler ve Raporlar'], ['zaman', 'Zaman Çizelgesi']];
-  var FREE = { db: 500 * MB, storage: 1024 * MB, file: 50 * MB };
+  var LIMIT = { repo: 1024 * MB, file: 50 * MB };   // GitHub Pages: site en fazla 1 GB; GitHub 50 MB üstü dosyada uyarır
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -34,15 +41,14 @@
   function rid() { return (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = crypto.getRandomValues(new Uint8Array(1))[0] % 16; return (c === 'x' ? r : (r & 3 | 8)).toString(16); })); }
   function errMsg(e) {
     if (!e) return 'Bilinmeyen hata.';
-    var m = e.message || String(e), c = e.code || '';
-    if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'Supabase\'e ulaşılamıyor. İnternet bağlantınızı kontrol edin. (Ücretsiz planda proje 1 hafta kullanılmazsa uyku moduna geçer; Supabase panelinden "Restore" ile açabilirsiniz.)';
-    if (c === '23505') return 'Bu adla bir kayıt zaten var.';
-    if (c === '23503') return 'Bu kategoriye bağlı içerikler var. Önce içerikleri başka kategoriye taşıyın veya silin.';
-    if (c === '23514' || c === '22P02') return 'Girilen bilgilerden biri geçersiz (uzunluk veya biçim). Lütfen alanları kontrol edin.';
-    if (c === '42501' || /row-level security|permission denied|JWT|Yetkisiz/i.test(m)) return 'Bu işlem için yetkiniz yok veya oturumunuz sona erdi. Çıkış yapıp tekrar giriş yapın.';
-    if (/Invalid login credentials/i.test(m)) return 'E-posta veya şifre hatalı.';
-    if (/Email not confirmed/i.test(m)) return 'Bu e-posta henüz onaylanmamış.';
-    if (/rate limit|too many/i.test(m)) return 'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin.';
+    var m = e.message || String(e), st = e.status;
+    if (st === 0 || /Failed to fetch|NetworkError|Load failed/i.test(m)) return 'GitHub\'a ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+    if (st === 401 || /Bad credentials/i.test(m)) return 'Erişim anahtarı geçersiz ya da süresi dolmuş. Çıkış yapıp yeni bir anahtarla giriş yapın.';
+    if (st === 403 && /rate limit/i.test(m)) return 'GitHub kısa süreli istek sınırına ulaşıldı. Birkaç dakika bekleyip tekrar deneyin.';
+    if (st === 403) return 'Bu anahtarın depoya yazma izni yok. Anahtarı oluştururken “Contents” iznini “Read and write” seçin.';
+    if (st === 404) return 'Depo bulunamadı ya da anahtar bu depoya erişemiyor. Anahtarı oluştururken “' + (CFG.repo || 'vyctory') + '” deposunu seçtiğinizden emin olun.';
+    if (st === 409 || st === 422) return 'Kayıt sırasında depoda başka bir değişiklik oldu. Lütfen tekrar deneyin.';
+    if (st === 413) return 'Dosya GitHub için çok büyük.';
     return m;
   }
 
@@ -69,17 +75,17 @@
   }
 
   /* ---------- Başlangıç ---------- */
-  var sb, me = null, CATS = [], SUBS = [], tab = 'dash', E = null, busy = false, idleT = 0;
+  var GH, me = null, CATS = [], SUBS = [], tab = 'dash', E = null, busy = false, idleT = 0, remembered = false;
   function show(id) { ['login', 'setup', 'app'].forEach(function (x) { $('#' + x).hidden = x !== id; }); }
   function setup(msg) { if (msg) $('#setupMsg').innerHTML = msg; show('setup'); }
+  function savedToken() { try { return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function forgetToken() { try { sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); } catch (e) { } }
 
   function init() {
-    if (!CFG.url || !CFG.key) return setup();
-    if (/^sb_secret_/.test(CFG.key) || /service_role/.test(safeAtob(String(CFG.key).split('.')[1]))) return setup('<b>Tehlike:</b> <code>js/cms-config.js</code> içine GİZLİ (service_role / secret) anahtar yazılmış. Hemen silin, yerine "publishable" ya da "anon" anahtarını yazın ve Supabase panelinden gizli anahtarı yenileyin.');
-    if (!window.supabase || !window.supabase.createClient) return setup('Supabase kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
-    sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { storage: window.sessionStorage, storageKey: 'vy-admin-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-    sb.auth.onAuthStateChange(function (ev, s) { if ((ev === 'SIGNED_OUT' || !s) && me) lock(); });
-    sb.auth.getSession().then(function (r) { if (r.data && r.data.session) enter(r.data.session); else show('login'); }).catch(function () { show('login'); });
+    if (!CFG.owner || !CFG.repo) return setup();
+    if (!window.GitHubStore) return setup('Panel dosyalarından biri (github.js) yüklenemedi. Sayfayı yenileyin.');
+    GH = new window.GitHubStore({ owner: CFG.owner, repo: CFG.repo, branch: CFG.branch || 'main', data: CFG.data, uploads: UP });
+    $('#lRepo').textContent = CFG.owner + '/' + CFG.repo;
     $('#loginForm').onsubmit = onLogin;
     $('#logout').onclick = function () { logout(false); };
     $('#tabs').onclick = function (e) { var b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); };
@@ -87,50 +93,51 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden && !busy) closeModal(); });
     ['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach(function (ev) { window.addEventListener(ev, bump, { passive: true }); });
     window.addEventListener('beforeunload', function (e) { if (busy || (E && E.dirty)) { e.preventDefault(); e.returnValue = ''; } });
+    var t = savedToken();
+    if (t) { try { remembered = !!localStorage.getItem(TOKEN_KEY); } catch (e) { } enter(t).catch(function (x) { if (x && x.status === 401) forgetToken(); show('login'); $('#lMsg').className = 'lmsg'; $('#lMsg').textContent = errMsg(x); }); }
+    else show('login');
   }
-  function safeAtob(s) { try { return atob(String(s || '').replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return ''; } }
 
   async function onLogin(e) {
     e.preventDefault();
-    var btn = $('#lBtn'), msg = $('#lMsg'); msg.className = 'lmsg'; msg.textContent = '';
+    var btn = $('#lBtn'), msg = $('#lMsg'), tok = $('#lTok').value.trim(); msg.className = 'lmsg'; msg.textContent = '';
+    if (!/^(github_pat_|ghp_|gho_|ghu_)[A-Za-z0-9_]{20,}$/.test(tok)) { msg.textContent = 'Bu bir GitHub erişim anahtarına benzemiyor. Anahtar “github_pat_” ile başlar.'; return; }
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Giriş yapılıyor…';
+    remembered = $('#lRem').checked;
     try {
-      var r = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
-      if (r.error) throw r.error;
-      $('#lPass').value = '';
-      await enter(r.data.session);
-    } catch (x) { msg.textContent = errMsg(x); }
+      await enter(tok);
+      $('#lTok').value = '';
+      try { forgetToken(); (remembered ? localStorage : sessionStorage).setItem(TOKEN_KEY, tok); } catch (x) { }
+    } catch (x) { forgetToken(); GH.token = ''; show('login'); msg.className = 'lmsg'; msg.textContent = errMsg(x); }
     btn.disabled = false; btn.textContent = 'Giriş yap';
   }
-  async function enter(session) {
-    var r = await sb.rpc('is_admin');
-    if (r.error || r.data !== true) {
-      await sb.auth.signOut({ scope: 'local' });
-      me = null; show('login');
-      $('#lMsg').className = 'lmsg';
-      $('#lMsg').textContent = r.error ? errMsg(r.error) : 'Bu hesap yönetici olarak tanımlı değil. Panel yalnızca yetkili yöneticiye açıktır.';
-      return;
-    }
-    me = session.user; $('#whoMail').textContent = me.email || '';
+  async function enter(tok) {
+    GH.token = tok;
+    var info = await GH.check();
+    if (info.permissions && info.permissions.push === false) throw { status: 403, message: 'yazma izni yok' };
+    await GH.load();
+    me = { repo: info.full_name || (CFG.owner + '/' + CFG.repo) };
+    $('#whoMail').textContent = me.repo;
     show('app'); bump();
-    await loadCats();
+    loadCats();
     go('dash', true);
   }
   function lock(msg) {
     me = null; E = null; busy = false; clearTimeout(idleT);
+    if (GH) GH.token = '';
     $('#view').innerHTML = ''; closeModal(); show('login');
     $('#lMsg').className = 'lmsg ok'; $('#lMsg').textContent = msg || 'Çıkış yapıldı.';
     try { localStorage.removeItem('vy-cms-preview'); } catch (e) { }
   }
   async function logout(auto) {
     if (!auto && E && E.dirty && !(await confirmBox('Kaydedilmemiş değişiklikler var', 'Çıkış yaparsanız bu değişiklikler kaybolacak.', 'Yine de çık', true))) return;
-    var m = auto ? '30 dakika işlem yapılmadığı için oturum güvenlik amacıyla kapatıldı.' : 'Çıkış yapıldı.';
-    try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (x) { } }
-    try { sessionStorage.removeItem('vy-admin-auth'); } catch (e) { }
+    var m = auto ? '30 dakika işlem yapılmadığı için oturum güvenlik amacıyla kapatıldı.' : 'Çıkış yapıldı. Erişim anahtarı bu tarayıcıdan silindi.';
+    forgetToken(); remembered = false;
+    Object.keys(URLS).forEach(function (k) { URL.revokeObjectURL(URLS[k]); }); URLS = {};
     lock(m);
   }
   function bump() {
-    if (!me) return; clearTimeout(idleT);
+    if (!me || remembered) return; clearTimeout(idleT);
     idleT = setTimeout(function () { if (busy) return bump(); logout(true); }, IDLE_MS);
   }
 
@@ -156,39 +163,62 @@
     }
   }
 
-  async function loadCats() {
-    var a = await sb.from('categories').select('*').order('sort').order('name');
-    var b = await sb.from('subcategories').select('*').order('sort').order('name');
-    if (a.error) throw a.error; if (b.error) throw b.error;
-    CATS = a.data; SUBS = b.data;
+  function bySort(a, b) { return (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name), 'tr'); }
+  function loadCats() {
+    CATS = GH.data.categories.slice().sort(bySort);
+    SUBS = GH.data.subcategories.slice().sort(bySort);
   }
   function catName(id) { var c = CATS.find(function (x) { return x.id === id; }); return c ? c.name : '—'; }
   function subName(id) { var s = SUBS.find(function (x) { return x.id === id; }); return s ? s.name : ''; }
-  async function signMap(paths, secs) {
-    paths = paths.filter(Boolean); if (!paths.length) return {};
-    var r = await sb.storage.from(BUCKET).createSignedUrls(paths, secs || 3600), m = {};
-    (r.data || []).forEach(function (x) { if (x && x.signedUrl) m[x.path] = x.signedUrl; });
+  function isImg(p) { return /\.(jpe?g|png|webp)$/i.test(p || ''); }
+  /* Depodaki görselleri panelde göstermek için indir (anahtarla; site henüz güncellenmemiş olsa da görünür) */
+  var URLS = {};
+  async function signMap(paths) {
+    paths = paths.filter(function (p, i) { return p && isImg(p) && paths.indexOf(p) === i; });
+    var m = {}, todo = paths.filter(function (p) { if (URLS[p]) { m[p] = URLS[p]; return false; } return true; });
+    async function worker() {
+      while (todo.length) {
+        var p = todo.shift();
+        try { var b = await GH.downloadBlob(p); URLS[p] = m[p] = URL.createObjectURL(b); } catch (e) { }
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
     return m;
   }
+  function sitePath(p) { return '../' + String(p).split('/').map(encodeURIComponent).join('/'); }
   async function allContents() {
-    var r = await sb.from('contents').select('id,slug,title,summary,status,category_id,subcategory_id,content_type,cover_path,files,tags,created_at,updated_at,published_at').order('created_at', { ascending: false });
-    if (r.error) throw r.error; return r.data;
+    await GH.load(); loadCats();
+    return GH.data.contents.slice().sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
   }
+  function findContent(d, id) { var x = d.contents.find(function (r) { return r.id === id; }); if (!x) throw new Error('Bu içerik artık yok; başka bir yerden silinmiş olabilir.'); return x; }
+  function nowIso() { return new Date().toISOString(); }
+  function setStatus(x, st) {
+    if (st === 'published' && x.status !== 'published') x.published_at = nowIso();
+    x.status = st; x.updated_at = nowIso();
+  }
+  function uniqueSlugIn(d, title, id) {
+    var base = slugify(title, 60), used = d.contents.filter(function (x) { return x.id !== id; }).map(function (x) { return x.slug; });
+    if (used.indexOf(base) < 0) return base;
+    for (var i = 2; i < 999; i++) if (used.indexOf(base + '-' + i) < 0) return base + '-' + i;
+    return base + '-' + id.slice(0, 6);
+  }
+  function filesOf(x) { return [x.cover_path].concat((x.files || []).map(function (f) { return f.path; })).filter(Boolean); }
 
   /* ---------- Dashboard ---------- */
   async function vDash() {
-    var L = await allContents(), u = await sb.rpc('admin_usage'), us = u.error ? null : u.data;
+    var L = await allContents(), info = null;
+    try { info = await GH.check(); } catch (e) { }
     var pub = L.filter(function (x) { return x.status === 'published'; }).length;
-    var nfiles = us ? us.storage_files : L.reduce(function (s, x) { return s + (x.cover_path ? 1 : 0) + (x.files || []).length; }, 0);
+    var nfiles = L.reduce(function (s, x) { return s + filesOf(x).length; }, 0);
     var recent = L.slice(0, 6), th = await signMap(recent.map(function (x) { return x.cover_path; }));
-    var sp = us ? Math.round(us.storage_bytes / FREE.storage * 100) : null;
+    var rb = info ? info.size * 1024 : 0, sp = info ? Math.round(rb / LIMIT.repo * 100) : null;
     $('#view').innerHTML = '<div class="ph"><div><h1>Hoş geldin<span style="color:var(--lime)">.</span></h1><p>VYCTORY içeriklerini buradan yönetebilirsin.</p></div></div>' +
       '<div class="stats"><div class="stat"><b>' + L.length + '</b><span>Toplam içerik</span></div><div class="stat lime"><b>' + pub + '</b><span>Yayında</span></div>' +
       '<div class="stat amber"><b>' + (L.length - pub) + '</b><span>Taslak</span></div><div class="stat"><b>' + nfiles + '</b><span>Toplam dosya</span></div></div>' +
       '<div class="quick"><button class="btn lime big" data-go="edit">+ Yeni içerik ekle</button><button class="btn big" data-go="list">İçerikleri yönet</button><a class="btn big" href="../#arsiv" target="_blank" rel="noopener">Siteyi aç ↗</a></div>' +
       '<div class="grid2"><div class="card"><h2>Son eklenen içerikler</h2>' + (recent.length ? '<div class="rows">' + recent.map(function (x) { return rowHtml(x, th, true); }).join('') + '</div>' : '<div class="empty">Henüz içerik yok. “Yeni içerik ekle” ile başlayın.</div>') + '</div>' +
-      '<div class="card"><h2>Ücretsiz plan kullanımı</h2>' + (us ? meter('Dosya alanı', us.storage_bytes, FREE.storage) + meter('Veritabanı', us.db_bytes, FREE.db) +
-        '<p class="hint">Ayrıntılar ve yedekleme için <a href="#" data-go="sys">Yedek &amp; Kullanım</a> bölümüne bakın.</p>' + (sp >= 80 ? '<div class="note warn">Dosya alanının %' + sp + '’i doldu.</div>' : '') : '<p class="hint">Kullanım bilgisi alınamadı. Kurulum betiğinin (1-kurulum.sql) güncel olduğundan emin olun.</p>') + '</div></div>';
+      '<div class="card"><h2>GitHub kullanımı</h2>' + (info ? meter('Depo boyutu', rb, LIMIT.repo) +
+        '<p class="hint">Ayrıntılar ve yedekleme için <a href="#" data-go="sys">Yedek &amp; Kullanım</a> bölümüne bakın.</p>' + (sp >= 80 ? '<div class="note warn">Önerilen 1 GB sınırın %' + sp + '’i doldu.</div>' : '') : '<p class="hint">Kullanım bilgisi alınamadı.</p>') + '</div></div>';
     $('#view').onclick = listClick;
   }
   function rowHtml(x, th, compact) {
@@ -236,24 +266,26 @@
     if (b.dataset.del) return delContent(id);
     var st = b.dataset.pub ? 'published' : 'draft';
     b.disabled = true;
-    var r = await sb.from('contents').update({ status: st }).eq('id', id).select('id');
-    if (r.error || !r.data.length) { b.disabled = false; return toast(errMsg(r.error || { code: '42501' }), 'bad'); }
-    toast(st === 'published' ? 'Yayınlandı. Sitede görünüyor.' : 'Yayından kaldırıldı. Artık ziyaretçiler göremez.');
+    busy = true;
+    try {
+      var t0 = (GH.data.contents.find(function (x) { return x.id === id; }) || {}).title || '';
+      await GH.commit((st === 'published' ? 'Yayınlandı: ' : 'Yayından kaldırıldı: ') + t0, function (d) { setStatus(findContent(d, id), st); });
+    } catch (x) { busy = false; b.disabled = false; return toast(errMsg(x), 'bad'); }
+    busy = false;
+    toast(st === 'published' ? 'Yayınlandı. Site birkaç dakika içinde güncellenir.' : 'Yayından kaldırıldı. Site birkaç dakika içinde güncellenir.');
     go(tab, true);
   }
   async function delContent(id, after) {
-    var r0 = await sb.from('contents').select('id,title,cover_path,files').eq('id', id).single();
-    if (r0.error) return toast(errMsg(r0.error), 'bad');
-    var x = r0.data;
-    if (!(await confirmBox('İçerik silinsin mi?', '<b>“' + esc(x.title) + '”</b> ve ona ait tüm dosyalar kalıcı olarak silinecek. Bu işlem geri alınamaz.', 'Evet, kalıcı olarak sil', true))) return;
+    var x;
+    try { await GH.load(); x = findContent(GH.data, id); } catch (e) { return toast(errMsg(e), 'bad'); }
+    if (!(await confirmBox('İçerik silinsin mi?', '<b>“' + esc(x.title) + '”</b> ve ona ait tüm dosyalar silinecek. (GitHub geçmişinde eski hâli kalır.)', 'Evet, sil', true))) return;
     busy = true;
     try {
-      var r = await sb.from('contents').delete().eq('id', id).select('id');
-      if (r.error) throw r.error; if (!r.data.length) throw { code: '42501' };
-      var paths = [x.cover_path].concat((x.files || []).map(function (f) { return f.path; })).filter(Boolean);
-      var lst = await sb.storage.from(BUCKET).list('contents/' + id, { limit: 1000 });
-      (lst.data || []).forEach(function (o) { var p = 'contents/' + id + '/' + o.name; if (paths.indexOf(p) < 0) paths.push(p); });
-      if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+      var paths = filesOf(x), pre = UP + '/contents/' + id + '/';
+      (await GH.listTree(GH.head.tree)).forEach(function (o) { if (o.path.indexOf(pre) === 0 && paths.indexOf(o.path) < 0) paths.push(o.path); });
+      await GH.commit('İçerik silindi: ' + x.title, function (d) {
+        var i = d.contents.findIndex(function (r) { return r.id === id; }); if (i > -1) d.contents.splice(i, 1);
+      }, [], paths);
       toast('İçerik silindi.');
     } catch (e) { toast(errMsg(e), 'bad'); }
     busy = false;
@@ -275,9 +307,9 @@
   async function vEdit(id) {
     var row = null, urls = {};
     if (id) {
-      var r = await sb.from('contents').select('*').eq('id', id).single();
-      if (r.error) throw r.error; row = r.data;
-      urls = await signMap([row.cover_path].concat((row.files || []).map(function (f) { return f.path; })));
+      await GH.load(); loadCats();
+      row = JSON.parse(JSON.stringify(findContent(GH.data, id)));
+      urls = await signMap(filesOf(row));
     }
     E = {
       id: row ? row.id : rid(), isNew: !row, row: row, dirty: false, blobs: [], optimize: true,
@@ -316,7 +348,8 @@
       '<label class="ck"><input type="checkbox" id="eOpt" checked><span>Büyük görselleri web için otomatik küçült <small style="color:var(--mut)">(en fazla 2000 piksel; orijinal dosya da saklanır)</small></span></label>' +
       '<div id="prog" hidden><div class="hint" id="progTxt"></div><div class="prog"><i id="progBar"></i></div></div>' +
       (row ? '<hr style="border:0;border-top:1px solid var(--line);width:100%"><button type="button" class="btn red" id="bDel">İçeriği sil</button>' : '') +
-      '<p class="hint">Taslaklar ve taslak dosyaları ziyaretçilere kesinlikle görünmez.</p></div></aside></form>';
+      '<p class="hint">Taslaklar sitede gösterilmez. GitHub deposu herkese açık olduğu için taslak metni ve dosyaları depoda görülebilir; gizli kalması gereken bir şeyi taslak olarak bile yüklemeyin.</p>' +
+      '<p class="hint">Kaydettikten sonra site birkaç dakika içinde güncellenir.</p></div></aside></form>';
 
     function subs() {
       var c = $('#eC').value, cur = E && E.subSel !== undefined ? E.subSel : v.subcategory_id;
@@ -410,33 +443,6 @@
     return { blob: b, mime: b.type, name: file.name.replace(/\.[^.]+$/, '') + '-web.' + ext };
   }
 
-  /* XMLHttpRequest ile yükleme: ilerleme çubuğu için */
-  async function upload(path, blob, mime, onp, upsert) {
-    var s = await sb.auth.getSession(), tok = s.data && s.data.session && s.data.session.access_token;
-    if (!tok) throw { code: '42501' };
-    return new Promise(function (ok, fail) {
-      var x = new XMLHttpRequest();
-      x.open('POST', CFG.url.replace(/\/+$/, '') + '/storage/v1/object/' + BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/'));
-      x.setRequestHeader('Authorization', 'Bearer ' + tok);
-      x.setRequestHeader('apikey', CFG.key);
-      x.setRequestHeader('Content-Type', mime);
-      x.setRequestHeader('cache-control', 'max-age=3600');
-      x.setRequestHeader('x-upsert', upsert ? 'true' : 'false');
-      x.timeout = 30 * 60 * 1000;
-      x.upload.onprogress = function (e) { if (e.lengthComputable && onp) onp(e.loaded / e.total); };
-      x.onload = function () {
-        if (x.status >= 200 && x.status < 300) return ok(path);
-        var m = ''; try { var j = JSON.parse(x.responseText); m = j.message || j.error || ''; } catch (e) { }
-        if (x.status === 413 || /size|large/i.test(m)) m = 'Dosya Supabase sınırını aşıyor (en fazla 50 MB).';
-        else if (/mime|type/i.test(m)) m = 'Bu dosya türüne izin verilmiyor.';
-        else if (x.status === 401 || x.status === 403) m = 'Yükleme yetkisi yok; oturum kapanmış olabilir.';
-        fail(new Error(m || ('Yükleme başarısız (HTTP ' + x.status + ')')));
-      };
-      x.onerror = function () { fail(new Error('Failed to fetch')); };
-      x.ontimeout = function () { fail(new Error('Yükleme zaman aşımına uğradı.')); };
-      x.send(blob);
-    });
-  }
   function progress(txt, p) { var b = $('#prog'); if (!b) return; b.hidden = txt === null; $('#progTxt').textContent = txt || ''; $('#progBar').style.width = Math.round((p || 0) * 100) + '%'; }
   function lockForm(on) { $$('#edf input, #edf select, #edf textarea, #edf button').forEach(function (el) { el.disabled = on; }); }
 
@@ -459,25 +465,17 @@
     if (f.year !== null && (isNaN(f.year) || f.year < -10000 || f.year > 2200)) return 'Yıl -10000 ile 2200 arasında bir sayı olmalı.';
     return '';
   }
-  async function uniqueSlug(title) {
-    var base = slugify(title, 60), r = await sb.from('contents').select('slug').like('slug', base + '%');
-    var used = (r.data || []).map(function (x) { return x.slug; });
-    if (used.indexOf(base) < 0) return base;
-    for (var i = 2; i < 999; i++) if (used.indexOf(base + '-' + i) < 0) return base + '-' + i;
-    return base + '-' + E.id.slice(0, 6);
-  }
-
   async function save(status) {
     if (busy) return;
     var f = readForm(), err = validate(f);
     if (err) return toast(err, 'bad');
     busy = true; lockForm(true);
-    var uploaded = [], tasks = [], cover = E.cover, files = E.files.slice();
+    var tasks = [], cover = E.cover, files = E.files.slice();
     try {
       /* 1) Yüklenecek dosyaları hazırla (gerekirse görselleri küçült) */
       progress('Dosyalar hazırlanıyor…', 0);
       var newCoverPath = cover && cover.path ? cover.path : null, outFiles = [];
-      function dest(name) { return 'contents/' + E.id + '/' + rid().slice(0, 8) + '-' + safeName(name); }
+      function dest(name) { return UP + '/contents/' + E.id + '/' + rid().slice(0, 8) + '-' + safeName(name); }
       if (cover && cover.file) {
         var oc = E.optimize ? await optimizeImage(cover.file, cover.mime) : null;
         if (oc) {
@@ -509,34 +507,25 @@
       }
       outFiles = outFiles.map(function (o) { var c = {}; Object.keys(o).forEach(function (k) { if (o[k] !== undefined) c[k] = o[k]; }); return c; });
 
-      /* 2) Dosyaları yükle */
-      var total = tasks.reduce(function (s, t) { return s + t.blob.size; }, 0) || 1, done = 0;
-      for (var k = 0; k < tasks.length; k++) {
-        var t = tasks[k];
-        progress('Yükleniyor (' + (k + 1) + '/' + tasks.length + '): ' + t.label, done / total);
-        await upload(t.path, t.blob, t.mime, function (pp) { progress('Yükleniyor (' + (k + 1) + '/' + tasks.length + '): ' + t.label, (done + pp * t.blob.size) / total); });
-        uploaded.push(t.path); done += t.blob.size;
-      }
-
-      /* 3) Kaydı yaz — ancak tüm dosyalar başarıyla yüklendiyse */
-      progress('Kayıt kaydediliyor…', 1);
-      var data = Object.assign({}, f, { status: status, cover_path: newCoverPath, files: outFiles });
-      var r;
-      if (E.isNew) { data.id = E.id; data.slug = await uniqueSlug(f.title); r = await sb.from('contents').insert(data).select('id,slug,status').single(); }
-      else r = await sb.from('contents').update(data).eq('id', E.id).select('id,slug,status').single();
-      if (r.error) throw r.error;
+      /* 2) Dosyaları ve kaydı tek seferde GitHub'a yaz */
+      var keep = [newCoverPath].concat(outFiles.map(function (o) { return o.path; }));
+      var gone = E.removed.filter(function (p) { return keep.indexOf(p) < 0; });
+      var id = E.id, isNew = E.isNew;
+      await GH.commit((isNew ? 'Yeni içerik: ' : 'İçerik güncellendi: ') + f.title, function (d) {
+        var x;
+        if (isNew) {
+          x = { id: id, slug: uniqueSlugIn(d, f.title, id), created_at: nowIso(), published_at: null, status: 'draft' };
+          d.contents.push(x);
+        } else x = findContent(d, id);
+        Object.assign(x, f, { cover_path: newCoverPath, files: outFiles });
+        setStatus(x, status);
+      }, tasks, gone, progress);
     } catch (e) {
-      /* Geri al: bu denemede yüklenen dosyaları sil; kayıt değişmedi */
-      if (uploaded.length) { progress('Hata oluştu, yüklenen dosyalar geri alınıyor…', 0); try { await sb.storage.from(BUCKET).remove(uploaded); } catch (x) { } }
       progress(null); busy = false; lockForm(false);
       return toast('Kaydedilemedi: ' + errMsg(e) + ' İçerik değişmedi.', 'bad');
     }
-    /* 4) Başarılı: artık kullanılmayan eski dosyaları sil */
-    var keep = [newCoverPath].concat(outFiles.map(function (o) { return o.path; }));
-    var gone = E.removed.filter(function (p) { return keep.indexOf(p) < 0; });
-    if (gone.length) { try { await sb.storage.from(BUCKET).remove(gone); } catch (x) { } }
     progress(null); busy = false; E.dirty = false;
-    toast(status === 'published' ? 'Yayınlandı! İçerik sitede The Archive bölümünde görünüyor.' : 'Taslak olarak kaydedildi. Ziyaretçiler göremez.');
+    toast(status === 'published' ? 'Yayınlandı! Site birkaç dakika içinde güncellenir; içerik The Archive bölümünde görünecek.' : 'Taslak olarak kaydedildi. Sitede gösterilmez.');
     go('edit', true, E.id);
   }
 
@@ -545,10 +534,10 @@
     var cat = CATS.find(function (c) { return c.id === f.category_id; }), sub = SUBS.find(function (s) { return s.id === f.subcategory_id; }) || null;
     var urls = {}, files = [], cover = null;
     var stored = [E.cover && E.cover.path].concat(E.files.map(function (x) { return x.path; })).filter(Boolean);
-    var m = await signMap(stored, 3600);
-    if (E.cover) { cover = E.cover.path || 'yeni-kapak'; urls[cover] = E.cover.path ? m[E.cover.path] : E.cover.url; }
+    var m = await signMap(stored);
+    if (E.cover) { cover = E.cover.path || 'yeni-kapak'; urls[cover] = E.cover.path ? (m[E.cover.path] || sitePath(E.cover.path)) : E.cover.url; }
     E.files.forEach(function (x, i) {
-      var p = x.path || ('yeni-' + i); urls[p] = x.path ? m[x.path] : (x.url || (x.file ? blobUrl(x.file) : ''));
+      var p = x.path || ('yeni-' + i); urls[p] = x.path ? (m[x.path] || sitePath(x.path)) : (x.url || (x.file ? blobUrl(x.file) : ''));
       files.push({ path: p, name: x.name, mime: x.mime, size: x.size, original: !!x.original });
     });
     var row = Object.assign({}, f, { slug: 'onizleme', cover_path: cover, files: files });
@@ -559,9 +548,8 @@
 
   /* ---------- Kategoriler ---------- */
   async function vCats() {
-    await loadCats();
-    var L = await sb.from('contents').select('category_id,subcategory_id');
-    var cnt = {}, scnt = {}; (L.data || []).forEach(function (x) { cnt[x.category_id] = (cnt[x.category_id] || 0) + 1; if (x.subcategory_id) scnt[x.subcategory_id] = (scnt[x.subcategory_id] || 0) + 1; });
+    var L = await allContents();
+    var cnt = {}, scnt = {}; L.forEach(function (x) { cnt[x.category_id] = (cnt[x.category_id] || 0) + 1; if (x.subcategory_id) scnt[x.subcategory_id] = (scnt[x.subcategory_id] || 0) + 1; });
     $('#view').innerHTML = '<div class="ph"><div><h1>Kategoriler</h1><p>Ana kategorileri ve alt kategorileri buradan ekleyip düzenleyebilirsiniz.</p></div><button class="btn lime big" id="addCat">+ Yeni ana kategori</button></div>' +
       '<div class="stack">' + CATS.map(function (c) {
         var S = SUBS.filter(function (s) { return s.category_id === c.id; });
@@ -578,22 +566,30 @@
         var c = CATS.find(function (x) { return x.id === d.dcat; });
         if (cnt[c.id]) return toast('“' + c.name + '” kategorisinde ' + cnt[c.id] + ' içerik var. Önce bu içerikleri başka kategoriye taşıyın.', 'bad');
         if (!(await confirmBox('Kategori silinsin mi?', '<b>' + esc(c.name) + '</b> ve alt kategorileri silinecek.', 'Sil', true))) return;
-        r = await sb.from('categories').delete().eq('id', c.id).select('id');
+        r = [('Kategori silindi: ' + c.name), function (dd) {
+          if (dd.contents.some(function (x) { return x.category_id === c.id; })) throw new Error('Bu kategoriye bağlı içerikler var. Önce içerikleri başka kategoriye taşıyın.');
+          dd.categories = dd.categories.filter(function (x) { return x.id !== c.id; });
+          dd.subcategories = dd.subcategories.filter(function (x) { return x.category_id !== c.id; });
+        }];
       } else if (d.asub) {
         var n = await promptBox('Yeni alt kategori', 'Alt kategori adı'); if (!n) return;
         var slug = slugify(n, 40), ex = SUBS.filter(function (s) { return s.category_id === d.asub; }).map(function (s) { return s.slug; }), k = 2, base = slug;
         while (ex.indexOf(slug) > -1) slug = base + '-' + (k++);
-        r = await sb.from('subcategories').insert({ category_id: d.asub, name: n, slug: slug, sort: (SUBS.length + 1) * 10 }).select('id');
+        r = [('Alt kategori eklendi: ' + n), function (dd) { dd.subcategories.push({ id: rid(), category_id: d.asub, name: n, slug: slug, sort: (SUBS.length + 1) * 10, created_at: nowIso() }); }];
       } else if (d.esub) {
         var s0 = SUBS.find(function (s) { return s.id === d.esub; }), nn = await promptBox('Alt kategori adını değiştir', 'Yeni ad', s0.name); if (!nn) return;
-        r = await sb.from('subcategories').update({ name: nn }).eq('id', s0.id).select('id');
+        r = [('Alt kategori adı değişti: ' + nn), function (dd) { var x = dd.subcategories.find(function (y) { return y.id === s0.id; }); if (x) x.name = nn; }];
       } else if (d.dsub) {
         var s1 = SUBS.find(function (s) { return s.id === d.dsub; });
         if (!(await confirmBox('Alt kategori silinsin mi?', '<b>' + esc(s1.name) + '</b> silinecek.' + (scnt[s1.id] ? ' Bu alt kategorideki ' + scnt[s1.id] + ' içerik silinmez; yalnızca alt kategorisi boş kalır.' : ''), 'Sil', true))) return;
-        r = await sb.from('subcategories').delete().eq('id', s1.id).select('id');
+        r = [('Alt kategori silindi: ' + s1.name), function (dd) {
+          dd.subcategories = dd.subcategories.filter(function (x) { return x.id !== s1.id; });
+          dd.contents.forEach(function (x) { if (x.subcategory_id === s1.id) x.subcategory_id = null; });
+        }];
       } else return;
-      if (r.error || !r.data.length) return toast(errMsg(r.error || { code: '42501' }), 'bad');
-      toast('Kaydedildi.'); go('cats', true);
+      if (busy) return; busy = true;
+      try { await GH.commit(r[0], r[1]); } catch (x) { busy = false; return toast(errMsg(x), 'bad'); }
+      busy = false; toast('Kaydedildi.'); go('cats', true);
     };
   }
   function catForm(c) {
@@ -608,34 +604,38 @@
       var name = $('#cN').value.trim(); if (!name) return toast('Kategori adı girin.', 'bad');
       var data = { name: name, name_tr: $('#cTr').value.trim() || null, archive_col: $('#cCol').value || null, art: $('#cArt').value }, r;
       this.disabled = true;
-      if (c) r = await sb.from('categories').update(data).eq('id', c.id).select('id');
-      else {
-        var slug = slugify(name, 40), base = slug, k = 2; while (CATS.some(function (x) { return x.slug === slug; })) slug = base + '-' + (k++);
-        data.slug = slug; data.sort = (CATS.length + 1) * 10;
-        r = await sb.from('categories').insert(data).select('id');
-      }
-      if (r.error || !r.data.length) { this.disabled = false; return toast(errMsg(r.error || { code: '42501' }), 'bad'); }
+      var btn = this;
+      try {
+        if (c) await GH.commit('Kategori güncellendi: ' + name, function (dd) { var x = dd.categories.find(function (y) { return y.id === c.id; }); if (!x) throw new Error('Kategori bulunamadı.'); Object.assign(x, data); });
+        else await GH.commit('Kategori eklendi: ' + name, function (dd) {
+          var slug = slugify(name, 40), base = slug, k = 2; while (dd.categories.some(function (x) { return x.slug === slug; })) slug = base + '-' + (k++);
+          dd.categories.push(Object.assign({ id: rid(), slug: slug, sort: (dd.categories.length + 1) * 10, created_at: nowIso() }, data));
+        });
+      } catch (x) { btn.disabled = false; return toast(errMsg(x), 'bad'); }
       closeModal(); toast('Kategori kaydedildi.'); go('cats', true);
     };
   }
 
   /* ---------- Yedek & Kullanım ---------- */
-  function projectRef() { var m = /^https:\/\/([a-z0-9]+)\.supabase\.co/i.exec(CFG.url || ''); return m ? m[1] : ''; }
   async function vSys() {
-    var u = await sb.rpc('admin_usage'), us = u.error ? null : u.data, ref = projectRef();
-    var dash = ref ? 'https://supabase.com/dashboard/project/' + ref : 'https://supabase.com/dashboard';
-    $('#view').innerHTML = '<div class="ph"><div><h1>Yedek &amp; Kullanım</h1><p>Ücretsiz plan sınırlarını izleyin, yedek alın ve gerekirse geri yükleyin.</p></div></div>' +
-      '<div class="grid2"><div class="card"><h2>Ücretsiz plan kullanımı</h2>' +
-      (us ? meter('Dosya alanı (Storage)', us.storage_bytes, FREE.storage) + meter('Veritabanı', us.db_bytes, FREE.db) + meter('En büyük dosya', us.largest_file, FREE.file) +
-        '<p class="hint">' + us.storage_files + ' dosya · ' + us.contents + ' içerik (' + us.published + ' yayında)</p>' : '<p class="hint">Kullanım bilgisi alınamadı: ' + esc(errMsg(u.error)) + '</p>') +
-      '<div class="note" style="margin-top:12px">Aylık veri trafiği (egress, ücretsiz planda 5 GB) buradan ölçülemez. <a href="' + esc(dash) + '/usage" target="_blank" rel="noopener">Supabase kullanım sayfasında</a> görebilirsiniz.</div>' +
-      '<div class="note warn" style="margin-top:10px">Ücretsiz planda proje <b>1 hafta hiç kullanılmazsa uyku moduna</b> geçer. O zaman panel açılmaz ve sitedeki panel içerikleri görünmez; eski arşiv görünmeye devam eder. <a href="' + esc(dash) + '" target="_blank" rel="noopener">Supabase panelinden</a> “Restore project” ile ücretsiz açılır.</div></div>' +
+    var info = null, tree = [];
+    try { info = await GH.check(); await GH.load(); tree = await GH.listTree(GH.head.tree); } catch (e) { }
+    var up = tree.filter(function (x) { return x.path.indexOf(UP + '/') === 0; });
+    var upBytes = up.reduce(function (s, x) { return s + (x.size || 0); }, 0), big = up.reduce(function (s, x) { return Math.max(s, x.size || 0); }, 0);
+    var C = GH.data.contents, pub = C.filter(function (x) { return x.status === 'published'; }).length;
+    var repoUrl = 'https://github.com/' + CFG.owner + '/' + CFG.repo;
+    $('#view').innerHTML = '<div class="ph"><div><h1>Yedek &amp; Kullanım</h1><p>Depo kullanımını izleyin, yedek alın ve gerekirse geri yükleyin.</p></div></div>' +
+      '<div class="grid2"><div class="card"><h2>GitHub kullanımı</h2>' +
+      (info ? meter('Depo boyutu (geçmiş dahil)', info.size * 1024, LIMIT.repo) + meter('Yüklenen dosyalar', upBytes, LIMIT.repo) + meter('En büyük dosya', big, LIMIT.file) +
+        '<p class="hint">' + up.length + ' dosya · ' + C.length + ' içerik (' + pub + ' yayında)</p>' : '<p class="hint">Kullanım bilgisi alınamadı.</p>') +
+      '<div class="note" style="margin-top:12px">GitHub Pages ücretsizdir. Sitenin 1 GB’ı ve ayda yaklaşık 100 GB trafiği geçmemesi önerilir. Hiç kullanmasanız da site ve panel kapanmaz.</div>' +
+      '<div class="note" style="margin-top:10px">Her kayıt depoda bir değişiklik kaydı olarak saklanır. Silinen içeriklerin eski hâlleri <a href="' + esc(repoUrl) + '/commits/' + esc(CFG.branch || 'main') + '" target="_blank" rel="noopener">GitHub geçmişinde</a> durur.</div></div>' +
 
       '<div class="stack"><div class="card stack"><h2>Yedek al</h2><p class="hint">Tüm kategoriler, içerikler ve dosyalar tek bir ZIP dosyasına indirilir. Ayda en az bir kez ve büyük değişikliklerden önce yedek almanızı öneririm.</p>' +
       '<button class="btn lime big" id="bBk">Yedeği indir (ZIP)</button><div id="bkP" hidden><div class="hint" id="bkT"></div><div class="prog"><i id="bkB"></i></div></div></div>' +
-      '<div class="card stack"><h2>Yedekten geri yükle</h2><p class="hint">Daha önce indirdiğiniz yedek ZIP dosyasını seçin. Yedekteki içerikler geri yüklenir; aynı içerik varsa yedekteki hâliyle değiştirilir. Yedekte olmayan içerikler silinmez.</p>' +
+      '<div class="card stack"><h2>Yedekten geri yükle</h2><p class="hint">Daha önce indirdiğiniz yedek ZIP dosyasını seçin (eski Supabase panelinin yedekleri de olur). Yedekteki içerikler geri yüklenir; aynı içerik varsa yedekteki hâliyle değiştirilir. Yedekte olmayan içerikler silinmez.</p>' +
       '<label class="btn big" style="position:relative">Yedek dosyası seç…<input type="file" id="rsIn" accept=".zip,application/zip" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><div id="rsP" hidden><div class="hint" id="rsT"></div><div class="prog"><i id="rsB"></i></div></div></div>' +
-      '<div class="card stack"><h2>Bakım</h2><p class="hint">Yarıda kesilen yüklemelerden kalmış, hiçbir içeriğe bağlı olmayan dosyaları bulur ve siler.</p><button class="btn" id="bOr">Sahipsiz dosyaları bul</button></div></div></div>';
+      '<div class="card stack"><h2>Bakım</h2><p class="hint">Hiçbir içeriğe bağlı olmayan yüklenmiş dosyaları bulur ve siler.</p><button class="btn" id="bOr">Sahipsiz dosyaları bul</button></div></div></div>';
     $('#bBk').onclick = backup;
     $('#rsIn').onchange = function () { var f = this.files[0]; this.value = ''; if (f) restore(f); };
     $('#bOr').onclick = orphans;
@@ -647,17 +647,16 @@
     if (busy) return; busy = true; $('#bBk').disabled = true;
     try {
       bar('bkP', 'Veriler okunuyor…', 0);
-      var a = await sb.from('categories').select('*'), b = await sb.from('subcategories').select('*'), c = await sb.from('contents').select('*');
-      [a, b, c].forEach(function (r) { if (r.error) throw r.error; });
+      await GH.load();
+      var a = { data: GH.data.categories }, b = { data: GH.data.subcategories }, c = { data: GH.data.contents };
       var paths = [];
       c.data.forEach(function (x) { if (x.cover_path) paths.push(x.cover_path); (x.files || []).forEach(function (f) { if (f.path && paths.indexOf(f.path) < 0) paths.push(f.path); }); });
-      var entries = [{ name: 'vyctory-yedek.json', data: JSON.stringify({ format: 'vyctory-cms-yedek', version: 1, created_at: new Date().toISOString(), project: projectRef(), categories: a.data, subcategories: b.data, contents: c.data, files: paths }, null, 2) }];
+      var entries = [{ name: 'vyctory-yedek.json', data: JSON.stringify({ format: 'vyctory-cms-yedek', version: 2, created_at: new Date().toISOString(), project: CFG.owner + '/' + CFG.repo, categories: a.data, subcategories: b.data, contents: c.data, files: paths }, null, 2) }];
       var missing = [];
       for (var i = 0; i < paths.length; i++) {
         bar('bkP', 'Dosyalar indiriliyor (' + (i + 1) + '/' + paths.length + ')…', i / Math.max(1, paths.length));
-        var d = await sb.storage.from(BUCKET).download(paths[i]);
-        if (d.error) { missing.push(paths[i]); continue; }
-        entries.push({ name: 'files/' + paths[i], data: d.data });
+        try { entries.push({ name: 'files/' + paths[i], data: await GH.downloadBlob(paths[i]) }); }
+        catch (x) { missing.push(paths[i]); }
       }
       bar('bkP', 'ZIP hazırlanıyor…', 1);
       var zip = await window.VYZip.write(entries), a2 = document.createElement('a');
@@ -683,57 +682,59 @@
     if (!(await confirmBox('Yedek geri yüklensin mi?', 'Yedek tarihi: <b>' + esc(fdate(J.created_at)) + '</b><br>' + J.categories.length + ' kategori, ' + J.subcategories.length + ' alt kategori, ' + J.contents.length + ' içerik, ' + fileEnts.length + ' dosya.<br><br>Aynı içerikler yedekteki hâliyle değiştirilecek. İşlem bitene kadar sayfayı kapatmayın.', 'Geri yükle', false))) return;
     busy = true;
     try {
-      await loadCats();
-      /* kategoriler: aynı kısa adlı (slug) kategori varsa onu kullan */
-      var catMap = {}, subMap = {}, i, r;
-      for (i = 0; i < J.categories.length; i++) {
-        var c = J.categories[i], ex = CATS.find(function (x) { return x.slug === c.slug; });
-        bar('rsP', 'Kategoriler…', 0.02);
-        var cd = { name: c.name, name_tr: c.name_tr, archive_col: c.archive_col, art: c.art, sort: c.sort };
-        if (ex) { r = await sb.from('categories').update(cd).eq('id', ex.id).select('id'); catMap[c.id] = ex.id; }
-        else { r = await sb.from('categories').insert(Object.assign({ id: c.id, slug: c.slug }, cd)).select('id'); catMap[c.id] = c.id; }
-        if (r.error) throw r.error;
-      }
-      await loadCats();
-      for (i = 0; i < J.subcategories.length; i++) {
-        var s = J.subcategories[i], cid = catMap[s.category_id], es = SUBS.find(function (x) { return x.category_id === cid && x.slug === s.slug; });
-        if (es) { r = await sb.from('subcategories').update({ name: s.name, sort: s.sort }).eq('id', es.id).select('id'); subMap[s.id] = es.id; }
-        else { r = await sb.from('subcategories').insert({ id: s.id, category_id: cid, slug: s.slug, name: s.name, sort: s.sort }).select('id'); subMap[s.id] = s.id; }
-        if (r.error) throw r.error;
-      }
-      /* dosyalar */
+      /* Eski (Supabase) yedeklerde dosya yolları "contents/..." biçimindedir: uploads/ altına taşınır */
+      function np(p) { return p && p.indexOf(UP + '/') !== 0 ? UP + '/' + p : p; }
+      var uploads = [], i;
       for (i = 0; i < fileEnts.length; i++) {
-        var fe = fileEnts[i], path = fe.name.slice(6), m = EXT[extOf(path)];
-        bar('rsP', 'Dosyalar yükleniyor (' + (i + 1) + '/' + fileEnts.length + ')…', 0.05 + 0.85 * i / fileEnts.length);
+        var fe = fileEnts[i], path = np(fe.name.slice(6)), m = EXT[extOf(path)];
+        bar('rsP', 'Dosyalar okunuyor (' + (i + 1) + '/' + fileEnts.length + ')…', 0.02 + 0.08 * i / Math.max(1, fileEnts.length));
         if (!m) continue;
-        await upload(path, new Blob([await fe.read()], { type: m[0] }), m[0], null, true);
+        uploads.push({ path: path, blob: new Blob([await fe.read()], { type: m[0] }), label: path.split('/').pop() });
       }
-      /* içerikler: aynı kısa adlı içerik varsa onun üzerine yazılır */
-      bar('rsP', 'İçerikler yazılıyor…', 0.95);
-      var cur = await sb.from('contents').select('id,slug'); if (cur.error) throw cur.error;
-      for (i = 0; i < J.contents.length; i++) {
-        var x = Object.assign({}, J.contents[i]), same = cur.data.find(function (y) { return y.slug === x.slug; });
-        x.category_id = catMap[x.category_id] || x.category_id; x.subcategory_id = x.subcategory_id ? (subMap[x.subcategory_id] || null) : null;
-        delete x.created_at; delete x.updated_at;
-        if (same) { var id0 = same.id; delete x.id; r = await sb.from('contents').update(x).eq('id', id0).select('id'); }
-        else r = await sb.from('contents').insert(x).select('id');
-        if (r.error) throw r.error;
-      }
-      bar('rsP', 'Geri yükleme tamamlandı.', 1);
+      await GH.commit('Yedekten geri yüklendi (' + fdate(J.created_at) + ')', function (d) {
+        var catMap = {}, subMap = {};
+        J.categories.forEach(function (c) {
+          var ex = d.categories.find(function (x) { return x.slug === c.slug; });
+          var cd = { name: c.name, name_tr: c.name_tr || null, archive_col: c.archive_col || null, art: c.art || 'book', sort: c.sort || 100 };
+          if (ex) { Object.assign(ex, cd); catMap[c.id] = ex.id; }
+          else { d.categories.push(Object.assign({ id: c.id, slug: c.slug, created_at: c.created_at || nowIso() }, cd)); catMap[c.id] = c.id; }
+        });
+        J.subcategories.forEach(function (s) {
+          var cid = catMap[s.category_id] || s.category_id, es = d.subcategories.find(function (x) { return x.category_id === cid && x.slug === s.slug; });
+          if (es) { es.name = s.name; es.sort = s.sort; subMap[s.id] = es.id; }
+          else { d.subcategories.push({ id: s.id, category_id: cid, slug: s.slug, name: s.name, sort: s.sort || 100, created_at: s.created_at || nowIso() }); subMap[s.id] = s.id; }
+        });
+        J.contents.forEach(function (src) {
+          var x = JSON.parse(JSON.stringify(src)), same = d.contents.find(function (y) { return y.slug === x.slug; });
+          x.category_id = catMap[x.category_id] || x.category_id; x.subcategory_id = x.subcategory_id ? (subMap[x.subcategory_id] || null) : null;
+          x.cover_path = np(x.cover_path); x.files = (x.files || []).map(function (f) { return Object.assign({}, f, { path: np(f.path) }); });
+          x.updated_at = nowIso();
+          if (same) { delete x.id; delete x.created_at; Object.assign(same, x); }
+          else { x.created_at = x.created_at || nowIso(); d.contents.push(x); }
+        });
+      }, uploads, [], function (t, p) { bar('rsP', t, 0.1 + 0.9 * p); });
+      bar('rsP', 'Geri yükleme tamamlandı. Site birkaç dakika içinde güncellenir.', 1);
       toast('Yedek başarıyla geri yüklendi.');
-    } catch (e) { bar('rsP', 'Geri yükleme yarıda kaldı: ' + errMsg(e) + ' İşlemi tekrar başlatabilirsiniz; tekrar çalıştırmak güvenlidir.', 0); toast('Geri yükleme hatası: ' + errMsg(e), 'bad'); }
-    busy = false; await loadCats();
+    } catch (e) { bar('rsP', 'Geri yükleme yapılamadı: ' + errMsg(e) + ' Depoda hiçbir şey değişmedi; tekrar deneyebilirsiniz.', 0); toast('Geri yükleme hatası: ' + errMsg(e), 'bad'); }
+    busy = false; loadCats();
   }
 
   async function orphans() {
-    var r = await sb.rpc('admin_orphan_files');
-    if (r.error) return toast(errMsg(r.error), 'bad');
-    if (!r.data.length) return toast('Sahipsiz dosya yok. Her şey düzenli.');
-    var size = r.data.reduce(function (s, x) { return s + (+x.size || 0); }, 0);
-    if (!(await confirmBox('Sahipsiz dosyalar', r.data.length + ' dosya (' + fsize(size) + ') hiçbir içeriğe bağlı değil. Silinsin mi?', 'Sil', true))) return;
-    var d = await sb.storage.from(BUCKET).remove(r.data.map(function (x) { return x.name; }));
-    if (d.error) return toast(errMsg(d.error), 'bad');
-    toast(r.data.length + ' sahipsiz dosya silindi.');
+    if (busy) return;
+    var list;
+    try {
+      await GH.load();
+      var used = {}; GH.data.contents.forEach(function (x) { filesOf(x).forEach(function (p) { used[p] = 1; }); });
+      list = (await GH.listTree(GH.head.tree)).filter(function (o) { return o.path.indexOf(UP + '/') === 0 && !used[o.path] && !/(^|\/)\.gitkeep$/.test(o.path); });
+    } catch (e) { return toast(errMsg(e), 'bad'); }
+    if (!list.length) return toast('Sahipsiz dosya yok. Her şey düzenli.');
+    var size = list.reduce(function (s, x) { return s + (+x.size || 0); }, 0);
+    if (!(await confirmBox('Sahipsiz dosyalar', list.length + ' dosya (' + fsize(size) + ') hiçbir içeriğe bağlı değil. Silinsin mi?', 'Sil', true))) return;
+    busy = true;
+    try { await GH.commit('Sahipsiz dosyalar silindi (' + list.length + ')', null, [], list.map(function (x) { return x.path; })); }
+    catch (e) { busy = false; return toast(errMsg(e), 'bad'); }
+    busy = false;
+    toast(list.length + ' sahipsiz dosya silindi.');
     go('sys', true);
   }
 

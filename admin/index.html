@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0a0b0c">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; frame-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,11 +24,12 @@
 <main id="login" class="login" hidden>
   <form id="loginForm" class="lcard" autocomplete="on">
     <div class="lbrand"><svg aria-hidden="true"><use href="#logo"/></svg><b>VYCTORY</b><span>YÖNETİM PANELİ</span></div>
-    <label class="f"><span>E-posta</span><input id="lEmail" type="email" autocomplete="username" required></label>
-    <label class="f"><span>Şifre</span><input id="lPass" type="password" autocomplete="current-password" required minlength="8"></label>
+    <p class="lnote">Depo: <b id="lRepo"></b></p>
+    <label class="f"><span>GitHub erişim anahtarı</span><input id="lTok" type="password" autocomplete="current-password" required spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></label>
+    <label class="ck"><input type="checkbox" id="lRem"><span>Bu cihazda hatırla <small style="color:var(--mut)">(yalnızca kendi cihazınızda seçin)</small></span></label>
     <button class="btn lime big" id="lBtn" type="submit">Giriş yap</button>
     <p class="lmsg" id="lMsg" role="alert"></p>
-    <p class="lnote">Bu sayfa yalnızca yetkili yönetici içindir. Oturum, tarayıcı sekmesini kapattığında ya da 30 dakika işlem yapmadığında kapanır.</p>
+    <p class="lnote">Anahtar yalnızca bu tarayıcıda saklanır, hiçbir yere gönderilmez ve depoya yazılmaz. “Hatırla” seçili değilse sekmeyi kapattığınızda ya da 30 dakika işlem yapmadığınızda silinir. Anahtarı nasıl alacağınız <a href="../KURULUM-KILAVUZU.html" target="_blank" rel="noopener">kurulum kılavuzunda</a>.</p>
     <a class="back" href="../">← Siteye dön</a>
   </form>
 </main>
@@ -38,7 +39,7 @@
   <div class="lcard">
     <div class="lbrand"><svg aria-hidden="true"><use href="#logo"/></svg><b>VYCTORY</b><span>YÖNETİM PANELİ</span></div>
     <h2>Kurulum tamamlanmamış</h2>
-    <p id="setupMsg">Supabase bağlantı bilgileri girilmemiş. <code>js/cms-config.js</code> dosyasını KURULUM-KILAVUZU'ndaki gibi doldurun.</p>
+    <p id="setupMsg">GitHub depo bilgileri eksik. <code>js/cms-config.js</code> dosyasında kullanıcı adı (owner) ve depo adı (repo) yazılı olmalı.</p>
     <a class="back" href="../">← Siteye dön</a>
   </div>
 </main>
@@ -63,7 +64,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../js/cms-config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
+<script src="github.js"></script>
 <script src="zip.js"></script>
 <script src="admin.js"></script>
 </body>

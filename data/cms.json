@@ -1,0 +1,164 @@
+{
+ "format": "vyctory-cms",
+ "version": 1,
+ "updated_at": "2026-12-20T00:00:00.000Z",
+ "categories": [
+  {
+   "id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "slug": "history",
+   "name": "HISTORY",
+   "name_tr": "Tarih",
+   "archive_col": "tarih",
+   "art": "column",
+   "sort": 10,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "16bf52e8-4b32-4f0c-8773-c3584712945a",
+   "slug": "inventions",
+   "name": "INVENTIONS",
+   "name_tr": "İcatlar",
+   "archive_col": null,
+   "art": "bulb",
+   "sort": 20,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "627e9eda-61af-4e2a-9a95-ca06ae833c3a",
+   "slug": "engineering",
+   "name": "ENGINEERING",
+   "name_tr": "Mühendislik",
+   "archive_col": "muhendislik",
+   "art": "blueprint",
+   "sort": 30,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "bdffe6ed-9d31-428b-bdfc-813c347997f4",
+   "slug": "science",
+   "name": "SCIENCE",
+   "name_tr": "Bilim",
+   "archive_col": "bilim",
+   "art": "telescope",
+   "sort": 40,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "053fde0a-f3ab-401e-987c-eb5bb422abda",
+   "slug": "art-design",
+   "name": "ART & DESIGN",
+   "name_tr": "Sanat ve Tasarım",
+   "archive_col": "sanat",
+   "art": "screen",
+   "sort": 50,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "cb328b39-a610-4912-8d90-0edd15d7a5f1",
+   "slug": "books-pdf",
+   "name": "BOOKS & PDF",
+   "name_tr": "Kitaplar ve PDF",
+   "archive_col": null,
+   "art": "book",
+   "sort": 60,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "73400e27-fbbf-4bdc-a219-bfdf56ab123b",
+   "slug": "3d-models",
+   "name": "3D MODELS",
+   "name_tr": "3D Modeller",
+   "archive_col": null,
+   "art": "printer",
+   "sort": 70,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "64a03ca7-8fe0-450d-a6f3-22c685edddb6",
+   "slug": "video-animation",
+   "name": "VIDEO & ANIMATION",
+   "name_tr": "Video ve Animasyon",
+   "archive_col": null,
+   "art": "reel",
+   "sort": 80,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  }
+ ],
+ "subcategories": [
+  {
+   "id": "7849073d-ae79-48c2-ae95-5f073b8410e2",
+   "category_id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "slug": "ataturk",
+   "name": "Atatürk",
+   "sort": 10,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "d9495d55-81e4-4cf4-b88f-58311d0612b8",
+   "category_id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "slug": "osmanli",
+   "name": "Osmanlı",
+   "sort": 20,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "9f1a79bb-ce32-4f67-8ffe-0f25f0ed51b8",
+   "category_id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "slug": "antik-cag",
+   "name": "Antik Çağ",
+   "sort": 30,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "e4ed986a-cc6c-4cf9-8c5b-0439f7577a27",
+   "category_id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "slug": "orta-cag",
+   "name": "Orta Çağ",
+   "sort": 40,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "c12da3d8-9e43-4131-8106-058518063c5c",
+   "category_id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "slug": "modern-tarih",
+   "name": "Modern Tarih",
+   "sort": 50,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  },
+  {
+   "id": "3df7973f-6020-4b30-a34b-7d2df2809f00",
+   "category_id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "slug": "belgeler-arsiv",
+   "name": "Belgeler ve Arşiv",
+   "sort": 60,
+   "created_at": "2026-12-20T00:00:00.000Z"
+  }
+ ],
+ "contents": [
+  {
+   "id": "c1f8ceb7-2193-4038-885e-f1b333c1fc10",
+   "slug": "mustafa-kemal-ataturk",
+   "title": "Mustafa Kemal Atatürk",
+   "summary": "Türkiye Cumhuriyeti'nin kurucusu Mustafa Kemal Atatürk.",
+   "body": null,
+   "category_id": "97b66438-b338-4947-85ea-12f6774c34a2",
+   "subcategory_id": "7849073d-ae79-48c2-ae95-5f073b8410e2",
+   "content_type": "Fotoğraf",
+   "date_label": null,
+   "year": null,
+   "day": null,
+   "cover_path": null,
+   "files": [],
+   "source_url": null,
+   "rights": null,
+   "tags": [
+    "Atatürk",
+    "Cumhuriyet"
+   ],
+   "status": "draft",
+   "published_at": null,
+   "created_at": "2026-12-20T00:00:00.000Z",
+   "updated_at": "2026-12-20T00:00:00.000Z"
+  }
+ ]
+}

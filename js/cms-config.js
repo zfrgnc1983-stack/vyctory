@@ -1,16 +1,17 @@
-/* VYCTORY CMS — Supabase bağlantı ayarları
+/* VYCTORY CMS — GitHub ayarları
    ------------------------------------------------------------------
-   Supabase panelinde: Project Settings → API Keys (veya "Connect" düğmesi)
-   1) url : "Project URL"            örnek: https://abcdefghijkl.supabase.co
-   2) key : "Publishable key" (sb_publishable_...) ya da eski adıyla "anon public" anahtarı
+   İçerikler bu depodaki data/cms.json dosyasında, yüklenen dosyalar
+   uploads/ klasöründe durur. Yönetim paneli değişiklikleri doğrudan
+   bu depoya kaydeder; GitHub Pages siteyi birkaç dakikada günceller.
 
-   Bu iki değer tarayıcıda görünmek ÜZERE tasarlanmıştır; GitHub'a yüklemek güvenlidir.
-   Güvenliği veritabanındaki RLS kuralları sağlar.
-
-   !!! "service_role" / "secret" anahtarını ASLA buraya yazmayın. !!!
+   Buraya ŞİFRE ya da ERİŞİM ANAHTARI (token) YAZMAYIN.
+   Anahtarı yalnızca panelin giriş ekranına siz girersiniz; anahtar
+   sadece sizin tarayıcınızda saklanır, depoya hiçbir zaman yazılmaz.
    ------------------------------------------------------------------ */
 window.VY_CMS = {
-  url: '',
-  key: '',
-  bucket: 'vyctory'
+  owner: 'zfrgnc1983-stack',   // GitHub kullanıcı adı
+  repo: 'vyctory',             // depo adı
+  branch: 'main',              // sitenin yayınlandığı dal
+  data: 'data/cms.json',       // içerik dosyası
+  uploads: 'uploads'           // yüklenen dosyaların klasörü
 };
